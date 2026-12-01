@@ -90,8 +90,12 @@ function drawBanner(city) {
   const nameW = x.measureText(C.name).width, logoS = 200, left = (W - (logoS + 40 + nameW)) / 2;
   x.drawImage(logo, left, 548, logoS, logoS);
   x.textAlign = 'left';
+  // wordmark: "Follo" in white, "polis" in pink
+  const m = C.name.match(/^(.*?)(polis)$/i), first = m ? m[1] : C.name, second = m ? m[2] : '';
   x.fillStyle = '#fff';
-  x.fillText(C.name, left + logoS + 40, 705);
+  x.fillText(first, left + logoS + 40, 705);
+  x.fillStyle = '#ff6f91';
+  x.fillText(second, left + logoS + 40 + x.measureText(first).width, 705);
   x.textAlign = 'center';
   x.shadowBlur = 12;
   x.fillStyle = '#ffb547';
