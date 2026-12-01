@@ -42,7 +42,7 @@ The full routine (recording and posting) is in `INSTAGRAM-KIT.md`.
 
 ## Logo files
 
-`brand/` (not uploaded) holds the exports: `follopolis-profile-1080.png` (profile picture for Instagram and YouTube), `follopolis-logo-1024.png`, and the logo + name lockups for dark and light backgrounds. If you change `img/logo.svg`, run `python brand/export-logo.py .` to remake them and the website icons.
+`brand/` (not uploaded) holds the exports: `follopolis-profile-1080.png` (profile picture for Instagram and YouTube), `follopolis-logo-1024.png`, and the logo + name lockups for dark and light backgrounds. The logo (a little town on a floating island) is drawn by `python brand/concepts/island.py .`, which writes `img/logo.svg` and `img/favicon.svg`. After changing it, run `python brand/export-logo.py .` to remake the PNGs and website icons.
 
 ## Testing on your computer
 
