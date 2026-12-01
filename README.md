@@ -12,6 +12,8 @@ A 3D city website where every Instagram follower gets a home and every comment g
 | `js/data.js` | All the citizens. `admin.html` makes a new one each day. |
 | `js/jobs.js` | Which jobs go to which building |
 | `brand.html` | Makes your YouTube banner and profile picture from the real city |
+| `img/logo.svg` | The logo (app icon). `img/favicon.svg` is the simplified version for browser tabs. |
+| `img/og-image.png` | The preview card that shows when someone shares the website link |
 | `INSTAGRAM-KIT.md` | Bio, launch posts, daily routine, captions |
 | `CHANNEL-SETUP.md` | Setting up Instagram, YouTube and GitHub as Follopolis |
 
@@ -20,6 +22,7 @@ A 3D city website where every Instagram follower gets a home and every comment g
 - **Website:** https://follopolis.github.io/
 - **Code:** https://github.com/Follopolis/follopolis.github.io (public; GitHub Pages serves the `main` branch)
 - **Instagram:** https://instagram.com/follopolis
+- **YouTube:** https://youtube.com/@Follopolis
 
 The city launched on Day 1 with one citizen: @follopolis, the Mayor.
 
@@ -37,6 +40,10 @@ The website updates within a few minutes.
 
 The full routine (recording and posting) is in `INSTAGRAM-KIT.md`.
 
+## Logo files
+
+`brand/` (not uploaded) holds the exports: `follopolis-profile-1080.png` (profile picture for Instagram and YouTube), `follopolis-logo-1024.png`, and the logo + name lockups for dark and light backgrounds. If you change `img/logo.svg`, run `python brand/export-logo.py .` to remake them and the website icons.
+
 ## Testing on your computer
 
 `index.html` won't open by double-clicking (browsers block 3D code from local files). Run this in this folder and open http://localhost:8080:
@@ -49,6 +56,9 @@ python -m http.server 8080
 
 ## Website features
 
+- First-time visitors get a short welcome screen (how to join, Instagram and YouTube links). It shows once per browser, never on shared `?c=` links or inside `brand.html`.
+- Instagram and YouTube buttons sit next to the city name. Both handles live in `js/config.js`.
+- Sharing the link on WhatsApp, Instagram DMs or X shows a branded preview card.
 - People can add a business to their job comment: `username: Baker | Luna's Bakes | @lunasbakes`. Their house gets a shop sign, the business shows next to their name, and they're listed in the **Shops** tab with a link. Featured shops (set in `admin.html`) get a gold sign and go to the top.
 - Search a username or business name to fly to their house. A link like `?c=username` opens straight to them.
 - Click any house to see who lives there.

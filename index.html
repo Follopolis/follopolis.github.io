@@ -4,13 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Follopolis · built by followers</title>
-  <meta name="description" content="Every follower gets a home. Every comment gets a job. Find your citizen.">
-  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
-  <link rel="apple-touch-icon" href="img/logo.svg">
+  <meta name="description" content="A 3D city built by its Instagram followers. Every follower gets a home. Every comment gets a job. Find your citizen.">
+  <link rel="canonical" href="https://follopolis.github.io/">
+  <meta name="theme-color" content="#0d1430">
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+
+  <!-- how the link looks when shared on WhatsApp, Instagram DMs, X, etc. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Follopolis">
+  <meta property="og:title" content="Follopolis · the city built by its followers">
+  <meta property="og:description" content="Follow → get a home. Comment → get a job. Find your house in the 3D city.">
+  <meta property="og:url" content="https://follopolis.github.io/">
+  <meta property="og:image" content="https://follopolis.github.io/img/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Follopolis logo: a comment bubble with a little town inside">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Follopolis · the city built by its followers">
+  <meta name="twitter:description" content="Follow → get a home. Comment → get a job. Find your house in the 3D city.">
+  <meta name="twitter:image" content="https://follopolis.github.io/img/og-image.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
   <script>
     // always load fresh copies so daily updates show up straight away
     for (const f of ['config', 'jobs', 'data']) document.write(`<script src="js/${f}.js?v=${Date.now()}"><\/script>`);
@@ -34,8 +53,18 @@
   <header class="hud brand">
     <div class="brand-row">
       <img class="logo" src="img/logo.svg" alt="Follopolis logo">
-      <div>
-        <h1 id="city-name">Follopolis</h1>
+      <div class="brand-text">
+        <div class="brand-title">
+          <h1 id="city-name">Follopolis</h1>
+          <nav class="socials" aria-label="Follopolis on social media">
+            <a class="social ig" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+            </a>
+            <a class="social yt" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube">
+              <svg viewBox="0 0 24 24" width="18" height="18"><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="M10 9v6l5-3z" fill="#141a30"/></svg>
+            </a>
+          </nav>
+        </div>
         <p id="city-tagline">The city built by its followers</p>
       </div>
     </div>
@@ -78,6 +107,7 @@
         <li><b>Find yourself</b> here and share your story card.</li>
       </ol>
       <a class="btn primary" id="follow-btn" target="_blank" rel="noopener">Follow on Instagram</a>
+      <a class="btn yt-btn" id="yt-btn" target="_blank" rel="noopener">▶ Watch the city grow on YouTube</a>
       <p class="fine">Don't want your house shown? DM us and we'll remove it.</p>
     </div>
   </aside>
@@ -130,6 +160,28 @@
 
   <div id="toast" hidden></div>
 
-  <script type="module" src="js/city.js?v=6"></script>
+  <!-- first visit: what is this place? -->
+  <div id="welcome" hidden role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="welcome-card">
+      <img class="welcome-logo" src="img/logo.svg" alt="">
+      <h2 id="welcome-title">Welcome to <span class="wm">Follo<span>polis</span></span></h2>
+      <p class="welcome-sub">A 3D city built by its Instagram followers. <b id="welcome-stats"></b></p>
+      <ul class="welcome-steps">
+        <li><span>🏠</span><div><b>Follow</b> <span class="handle"></span><small>A home is built for you</small></div></li>
+        <li><span>💬</span><div><b>Comment a job</b><small>Baker, pirate, wizard… your citizen goes to work</small></div></li>
+        <li><span>🏪</span><div><b>Add your business</b><small>Your house gets a free shop sign</small></div></li>
+      </ul>
+      <div class="welcome-actions">
+        <button class="btn primary" id="welcome-go">Explore the city</button>
+        <button class="btn" id="welcome-find">🔍 Find my house</button>
+      </div>
+      <div class="welcome-links">
+        <a id="welcome-ig" target="_blank" rel="noopener">Follow on Instagram</a> ·
+        <a id="welcome-yt" target="_blank" rel="noopener">Subscribe on YouTube</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/city.js?v=7"></script>
 </body>
 </html>

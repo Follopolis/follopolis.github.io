@@ -652,13 +652,21 @@ function updateSun() {
 let selected = null;
 const working = citizens.filter(c => c.job).length;
 document.title = `${CFG.name} · built by followers`;
-$('#city-name').textContent = CFG.name;
+// wordmark: "Follo" + "polis" in the accent colour
+$('#city-name').innerHTML = esc(CFG.name).replace(/(polis)$/i, '<span>$1</span>');
 $('#city-tagline').textContent = CFG.tagline;
 $('#stat-day').textContent = DATA.day;
 $('#stat-citizens').textContent = N.toLocaleString();
 $('#stat-jobs').textContent = working.toLocaleString();
 document.querySelectorAll('.handle').forEach(e => e.textContent = '@' + CFG.instagram);
-$('#follow-btn').href = `https://www.instagram.com/${CFG.instagram}/`;
+{
+  // social links (some pages that reuse city.js, like brand/reel.html, don't have all of these)
+  const ig = `https://www.instagram.com/${CFG.instagram}/`;
+  const yt = CFG.youtube ? `https://www.youtube.com/@${CFG.youtube}` : '';
+  const link = (sel, url) => document.querySelectorAll(sel).forEach(a => { if (url) a.href = url; else a.hidden = true; });
+  link('#follow-btn, #welcome-ig, .social.ig', ig);
+  link('#yt-btn, #welcome-yt, .social.yt', yt);
+}
 $('#reel-day').textContent = `Day ${DATA.day}`;
 $('#reel-name').textContent = `${CFG.name} · ${N.toLocaleString()} citizens`;
 
@@ -962,4 +970,27 @@ const shared = new URLSearchParams(location.search).get('c');
 setTimeout(() => {
   $('#loader').classList.add('gone');
   if (shared && byName.get(shared)) select(byName.get(shared));
+  else showWelcome();
 }, 400);
+
+// ---------- first-visit welcome ----------
+// Only for real visitors: not inside brand.html's picture frames, not on links with ?c= / ?time= / ?view=.
+function showWelcome() {
+  const w = $('#welcome');
+  if (!w || window.self !== window.top || location.search) return;
+  let seen = false;
+  try { seen = localStorage.getItem('fp-welcomed') === '1'; } catch {}
+  if (seen) return;
+  $('#welcome-stats').textContent = `Day ${DATA.day} · ${N.toLocaleString()} ${N === 1 ? 'citizen' : 'citizens'}`;
+  w.hidden = false;
+  const close = then => {
+    w.hidden = true;
+    try { localStorage.setItem('fp-welcomed', '1'); } catch {}
+    if (then) then();
+  };
+  $('#welcome-go').onclick = () => close();
+  $('#welcome-find').onclick = () => close(() => searchEl.focus());
+  w.addEventListener('click', e => { if (e.target === w) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !w.hidden) close(); });
+  $('#welcome-go').focus();
+}

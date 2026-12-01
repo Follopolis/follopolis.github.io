@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Follopolis favicon: the logo simplified so it stays readable at 16-32px -->
+  <defs>
+    <linearGradient id="fv-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFB547"/>
+      <stop offset="1" stop-color="#FF5F8A"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#fv-bg)"/>
+  <path fill="#FFF8EE" stroke="#FFF8EE" stroke-width="2" stroke-linejoin="round"
+        d="M18,11 H46 A8,8 0 0 1 54,19 V40 A8,8 0 0 1 46,48 H28 L17,56 L20,48 H18 A8,8 0 0 1 10,40 V19 A8,8 0 0 1 18,11 Z"/>
+  <rect x="17" y="30" width="9" height="11" fill="#26305C"/>
+  <rect x="38" y="30" width="9" height="11" fill="#26305C"/>
+  <path d="M15,31 L21.5,25 L28,31 Z" fill="#FF6F91"/>
+  <path d="M36,31 L42.5,25 L49,31 Z" fill="#FF6F91"/>
+  <rect x="26.5" y="25" width="11" height="16" fill="#26305C"/>
+  <path d="M24.5,26 L32,18 L39.5,26 Z" fill="#FF6F91"/>
+  <rect x="30" y="34" width="4" height="7" rx="2" fill="#FFC25C"/>
+  <rect x="15" y="40" width="34" height="3" rx="1.5" fill="#26305C"/>
+</svg>
