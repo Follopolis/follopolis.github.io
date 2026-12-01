@@ -1,4 +1,115 @@
-# First reels and Shorts
+# Reels, Shorts and videos
+
+## Founders launch (Reel, Short and YouTube video)
+
+Three different videos aimed at founders and small-business owners. They have a voiceover, word-by-word captions, a music bed made for Follopolis (no copyright issues), and a new hook at every cut. They're in the `brand` folder (not uploaded to the website).
+
+| File | Size | Length | Post it on |
+|---|---|---|---|
+| `brand/follopolis-reel-founders.mp4` | 1080×1920 | 33 s | **Instagram Reel** |
+| `brand/follopolis-short-founders.mp4` | 1080×1920 | 35 s | **YouTube Short** |
+| `brand/follopolis-video-founders.mp4` | 1920×1080 | 82 s | **YouTube video** |
+| `brand/follopolis-thumbnail-founders.jpg` | 1280×720 | | Thumbnail for the YouTube video |
+
+Shots of the big city are marked **PREVIEW · example city**, and the videos say the real city is on Day 1 with 0 shops. Keep that: founders check, and honesty builds trust.
+
+**The offer the videos make** (keep these true when people comment):
+- Comment `job | business | @handle` and their house becomes a shop with a sign, a link and a listing in the Shops tab.
+- The first shops get the spots next to the town square (houses fill from the centre outward, in order of joining).
+- It's free. Featured shops (you pick them in `admin.html`) get a gold sign.
+
+### Instagram Reel
+
+**Caption**
+```
+Founders 👀 free billboard for your startup?
+
+I'm building a 3D city where every follower gets a house.
+Add your business → your house becomes a SHOP 🏪
+
+✅ your brand on the sign
+✅ a link to your website
+✅ listed in the city's shop directory
+✅ first shops get the spots next to the town square
+
+Shops so far: 0. Spot #1 is open.
+
+👇 Comment: job | business | @handle
+e.g. Founder | YourStartup | @yourstartup
+
+(The big city in the video is a preview. The real one is on Day 1.)
+
+#founders #startup #entrepreneur #smallbusiness #buildinpublic #indiehackers #startuplife #saas #marketing #3dart
+```
+
+**Pinned comment**
+```
+Format 👉 Founder | YourStartup | @yourstartup
+First shop gets the spot right next to the town square 📍
+```
+
+**Cover:** the first frame (big yellow "FOUNDERS 👀").
+
+### YouTube Short
+
+- **Title:** `I'll put your startup in my city for free 🏙️ #shorts`
+- **Description:**
+  ```
+  Every follower gets a house in Follopolis. Founders get a shop: your brand on the sign, a link to your site, and a spot on the map. Free.
+
+  0 shops so far. Spot #1, next to the town square, is open.
+  Comment on Instagram: job | business | @handle → https://instagram.com/follopolis
+  See the city: https://follopolis.github.io
+
+  #shorts #founders #startup #buildinpublic
+  ```
+
+### YouTube video
+
+- **Title:** `I'm Building a City With My Followers (Founders Get a Free Shop)`
+- **Thumbnail:** `brand/follopolis-thumbnail-founders.jpg`
+- **Description:**
+  ```
+  Follopolis is a 3D city built by its followers. Follow and you get a house. Comment a job and your citizen goes to work. Run a startup or business? Your house becomes a shop, with your brand on the sign and a link to your website. Free.
+
+  It's Day 1: one citizen (the Mayor) and zero shops. The spots next to the town square go to whoever joins first.
+
+  👉 Claim a spot: comment "job | business | @handle" on Instagram https://instagram.com/follopolis
+  🏙️ Explore the city: https://follopolis.github.io
+
+  0:00 The idea
+  0:11 How it works: 3 rules
+  0:31 For founders: your free shop
+  0:57 Where the city is today
+  1:10 How to claim your spot
+
+  #buildinpublic #founders #startup #citybuilder
+  ```
+- **Tags:** `follopolis, founders, startup marketing, free advertising, build in public, city builder, 3d city, small business, indie hackers, community`
+
+### Posting order
+
+1. **Day 1:** Instagram Reel. Reply to every comment in the first hour.
+2. **Day 1, 3+ hours later:** YouTube Short.
+3. **Day 2:** YouTube video. Put the Short's link in a pinned comment on the video, and the video in the Short's "related video".
+4. **Next update:** build the first shop in `admin.html` and post it: "Shop #1 just opened 🏪 @theirhandle". Founders share posts about themselves, so this brings in the next ones.
+
+### Changing or remaking these videos
+
+The script (hooks, voiceover lines, camera shots) is `brand/promo/script.json`. After editing it, run these in the project folder:
+
+```
+python brand/frame_server.py
+python brand/promo/tts.py
+python brand/promo/record.py
+python brand/promo/build.py
+```
+
+Run the first one in its own terminal and leave it running. The other three make the voiceover, record the frames in headless Chrome (about 3 minutes) and join everything into the MP4s.
+
+---
+
+## First reels and Shorts
 
 Both videos are 1080×1920, silent, in the `brand` folder. Post the **same file** as an Instagram Reel and a YouTube Short.
 
