@@ -1,5 +1,52 @@
 # Reels, Shorts and videos
 
+## Day 2
+
+| File | Post it on | Length |
+|---|---|---|
+| `brand/follopolis-reel-day2.mp4` | Instagram Reel | 29 s |
+| `brand/follopolis-short-day2.mp4` | YouTube Short | 25 s |
+| `brand/follopolis-video-founders.mp4` | YouTube video (post on Day 3) | 82 s |
+
+Publish the Day 2 city **before** posting, so people who look for the houses find them.
+
+**Reel caption**
+```
+Your startup gets a FREE shop in my city 🏪
+
+Day 1: one house.
+Day 2: people moved in, and shop #1 opened 📍
+
+Want shop #2?
+👇 Comment your job + your business
+e.g. Founder | Your Startup
+
+Find your house: link in bio
+
+#buildinpublic #founders #startup #smallbusiness #3dart
+```
+
+**Reel pinned comment**
+```
+Shop #2 is free 🏪 What's your business called?
+```
+
+**Short title:** `Shop #2 in my city is FREE. Who wants it? 🏪 #shorts`
+
+**Short description**
+```
+Day 2 of Follopolis, the city built by its followers. Comment your job and your business right here, and I'll build it in the next update.
+
+#shorts #buildinpublic #founders #startup
+```
+
+**Short pinned comment**
+```
+Shop #2 is free 🏪 What's your business called?
+```
+
+Accept requests on **both** YouTube and Instagram. Turn on the AI label on Instagram (the voice is AI).
+
 ## Founders launch (Reel, Short and YouTube video)
 
 Three different videos aimed at founders and small-business owners. They have a voiceover, word-by-word captions, a music bed made for Follopolis (no copyright issues), and a new hook at every cut. They're in the `brand` folder (not uploaded to the website).
@@ -15,7 +62,7 @@ Shots of the big city are marked **PREVIEW · example city**, and the videos say
 
 **The offer the videos make** (keep these true when people comment):
 - Comment `job | business | @handle` and their house becomes a shop with a sign, a link and a listing in the Shops tab.
-- The first shops get the spots next to the town square (houses fill from the centre outward, in order of joining).
+- Houses fill from the centre outward, in the order people are added. Early shops get spots by the town square only while those spots last.
 - It's free. Featured shops (you pick them in `admin.html`) get a gold sign.
 
 ### Instagram Reel
@@ -35,7 +82,7 @@ Add your business → your house becomes a SHOP 🏪
 Shops so far: 0. Spot #1 is open.
 
 👇 Comment: job | business | @handle
-e.g. Founder | YourStartup | @yourstartup
+e.g. Founder | YourStartup | your handle
 
 (The big city in the video is a preview. The real one is on Day 1.)
 
@@ -44,11 +91,11 @@ e.g. Founder | YourStartup | @yourstartup
 
 **Pinned comment**
 ```
-Format 👉 Founder | YourStartup | @yourstartup
+Format 👉 Founder | YourStartup | your handle
 First shop gets the spot right next to the town square 📍
 ```
 
-**Cover:** the first frame (big yellow "FOUNDERS 👀").
+**Cover:** about 1 second in, where the yellow "FOUNDERS 👀" title is clear.
 
 ### YouTube Short
 
@@ -72,16 +119,16 @@ First shop gets the spot right next to the town square 📍
   ```
   Follopolis is a 3D city built by its followers. Follow and you get a house. Comment a job and your citizen goes to work. Run a startup or business? Your house becomes a shop, with your brand on the sign and a link to your website. Free.
 
-  It's Day 1: one citizen (the Mayor) and zero shops. The spots next to the town square go to whoever joins first.
+  It's Day 2: seven citizens and one shop. The spots next to the town square go to whoever joins first.
 
-  👉 Claim a spot: comment "job | business | @handle" on Instagram https://instagram.com/follopolis
+  👉 Claim a spot: comment your job and your business, here or on Instagram https://instagram.com/follopolis
   🏙️ Explore the city: https://follopolis.github.io
 
   0:00 The idea
   0:11 How it works: 3 rules
   0:31 For founders: your free shop
   0:57 Where the city is today
-  1:10 How to claim your spot
+  1:11 How to claim your spot
 
   #buildinpublic #founders #startup #citybuilder
   ```
