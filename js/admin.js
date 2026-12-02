@@ -31,6 +31,7 @@ function refresh() {
 }
 function changed(n = 1) {
   changes += n;
+  assignPlots(data.citizens);      // new people get the next free plot; nobody else moves
   try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ data, changes, at: Date.now() })); } catch {}
   refresh();
 }
@@ -93,7 +94,7 @@ $('#apply-comments').onclick = () => {
       const link = toLink(linkPart);
       if (link) c.link = link; else delete c.link;
       if (linkPart && !link) warn.push(`🔗 Couldn't use "${linkPart}" as a link for @${name}. Shop sign added without a link.`);
-      out.push(`🏪 @${name} put up a shop sign: ${c.business}${link ? ' → ' + link : ''}`);
+      out.push(`🏪 @${name} opened a shop: ${c.business}${link ? ' → ' + link : ''}`);
     }
     n++;
   }
@@ -131,7 +132,7 @@ $('#unbiz').onclick = () => {
   const c = find(clean($('#biz').value).toLowerCase());
   if (!c || !c.business) return say('#out-biz', ['<span class="warn">No citizen with a business by that name.</span>']);
   const was = c.business;
-  delete c.business; delete c.link; delete c.featured;
+  delete c.business; delete c.link; delete c.featured; delete c.plot;
   say('#out-biz', [esc(`🗑️ Removed the shop sign for ${was}.`)]);
   changed();
 };

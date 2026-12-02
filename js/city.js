@@ -97,7 +97,8 @@ function part(group, geo, color, x, y, z, sx, sy, sz, opt = {}) {
 const animations = [];   // functions called every frame with (time, dt, night)
 
 // ---------- layout ----------
-const CELL = 4, ROAD_EVERY = 3, PLAZA_R = 30, JOB_R = 19;
+// from the middle out: fountain, shops (SHOP_R), job buildings (JOB_R), edge of the square (PLAZA_R), homes
+const CELL = 4, ROAD_EVERY = 3, PLAZA_R = 40, JOB_R = 29, SHOP_R = 16;
 const ROAD_GAP = CELL * ROAD_EVERY;
 
 function makeLots(n) {
@@ -113,8 +114,10 @@ function makeLots(n) {
   return lots;
 }
 const N = citizens.length;
-const lots = makeLots(N);
-const cityR = Math.max(PLAZA_R + 8, (N ? lots[N - 1].d : PLAZA_R) + CELL);
+assignPlots(citizens);               // fills in anything data.js doesn't have yet
+const homes = citizens.reduce((m, c) => Math.max(m, c.home + 1), 0);
+const lots = makeLots(homes);
+const cityR = Math.max(PLAZA_R + 8, (homes ? lots[homes - 1].d : PLAZA_R) + CELL);
 
 // ---------- ground, roads, plaza ----------
 const ground = new THREE.Mesh(new THREE.CircleGeometry(1400, 64).rotateX(-Math.PI / 2), mat('#7fae4f'));
@@ -173,7 +176,7 @@ scene.add(meadow);
     const a = (i + 0.5) / 8 * Math.PI * 2, t = new THREE.Group();
     part(t, G.cyl, '#7a5638', 0, 0, 0, 0.35, 1.4, 0.35);
     part(t, G.ball, '#4f9a45', 0, 2.2, 0, 2.4, 2.2, 2.4);
-    t.position.set(Math.cos(a) * 11.5, 0, Math.sin(a) * 11.5);
+    t.position.set(Math.cos(a) * 22, 0, Math.sin(a) * 22);
     scene.add(t);
   }
 }
@@ -408,8 +411,9 @@ function setPart(mesh, i, ox, oy, oz, sx, sy, sz, color) {
   if (color) mesh.setColorAt(i, col.set(color));
 }
 
+const homeSigns = [];
 citizens.forEach((c, i) => {
-  const lot = lots[i], r = rng(hash(c.name));
+  const lot = lots[c.home], r = rng(hash(c.name));
   const lv = levelOf(c), S = SIZES[lv];
   const x = lot.x + (r() - 0.5) * 0.5, z = lot.z + (r() - 0.5) * 0.5;
   const rot = Math.floor(r() * 4) * Math.PI / 2;
@@ -424,10 +428,11 @@ citizens.forEach((c, i) => {
   setPart(H.chimney, i, -S.w * 0.28, S.h, -S.d * 0.18, 0.28, S.rh * 0.95, 0.28, '#7a5a48');
   setPart(H.door, i, S.w * 0.22, 0, S.d / 2, 0.38, Math.min(0.85, S.h * 0.65), 0.06);
   setPart(H.win, i, -S.w * 0.18, S.h * 0.4, S.d / 2, S.w * 0.28, S.h * 0.28, 0.06);
-  if (c.business) {
+  if (c.business && c.plot == null) {
     const sx = -S.w * 0.5 - 0.15, sz = S.d / 2 + 0.55;
     setPart(H.signPost, i, sx, 0, sz, 0.1, 1.5, 0.1, '#5a3a2a');
     setPart(H.signBoard, i, sx, 1.15, sz, 1.1, 0.55, 0.1, c.featured ? '#ffb547' : SIGN_COLORS[hash(c.business) % SIGN_COLORS.length]);
+    if (homeSigns.length < 300) homeSigns.push({ c, rot, sx, sz });
   } else {
     H.signPost.setMatrixAt(i, ZERO); H.signBoard.setMatrixAt(i, ZERO);
     H.signPost.setColorAt(i, col.set('#fff')); H.signBoard.setColorAt(i, col.set('#fff'));
@@ -442,6 +447,102 @@ citizens.forEach((c, i) => {
   }
 });
 const pickable = [H.body, H.roof, H.wing, H.wingRoof, H.signBoard];
+
+// ---------- the town square: 24 shop plots around the fountain ----------
+const signTextures = [];
+// a board with writing on it. Drawn again once the font has loaded.
+function signTexture(lines, bg, fg) {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 160;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const draw = () => {
+    const x = cv.getContext('2d');
+    x.fillStyle = bg; x.fillRect(0, 0, 512, 160);
+    x.strokeStyle = fg; x.globalAlpha = 0.35; x.lineWidth = 8; x.strokeRect(10, 10, 492, 140); x.globalAlpha = 1;
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const fit = (list, max) => {
+      let size = max;
+      do { x.font = `700 ${size}px Fredoka, Inter, sans-serif`; size -= 2; } while (size > 24 && list.some(l => x.measureText(l).width > 460));
+      return size + 2;
+    };
+    let list = lines, size = fit(list, list.length > 1 ? 58 : 96);
+    if (list.length === 1 && size < 60 && list[0].includes(' ')) {       // long name: two lines
+      const words = list[0].split(' '), half = list[0].length / 2;
+      let first = words.shift();
+      while (words.length > 1 && (first + ' ' + words[0]).length <= half + 4) first += ' ' + words.shift();
+      list = [first, words.join(' ')];
+      size = fit(list, 58);
+    }
+    list.forEach((l, i) => x.fillText(l, 256, 84 + (i - (list.length - 1) / 2) * size * 1.08, 470));
+    tex.needsUpdate = true;
+  };
+  draw();
+  signTextures.push(draw);
+  return tex;
+}
+function board(group, tex, x, y, z, w, h, frame) {
+  part(group, G.box, frame, x, y, z, w + 0.16, h + 0.16, 0.14);
+  const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });     // readable at night too
+  const planes = [1, -1].map(side => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+    p.position.set(x, y + (h + 0.16) / 2, z + side * 0.08);
+    if (side < 0) p.rotation.y = Math.PI;
+    group.add(p);
+    return p;
+  });
+  return planes;
+}
+const shopAt = [];
+citizens.forEach(c => { if (c.business && c.plot != null) shopAt[c.plot] = c; });
+const plots = [];         // { n, x, z, owner, group }
+const shopPick = [];      // things in the square that can be clicked
+for (let n = 0; n < SHOP_PLOTS; n++) {
+  const a = -Math.PI / 2 + (n + 0.5) / SHOP_PLOTS * Math.PI * 2, c = shopAt[n];
+  const g = new THREE.Group();
+  g.position.set(Math.cos(a) * SHOP_R, 0.1, Math.sin(a) * SHOP_R);
+  g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));      // the front faces the fountain
+  const pad = part(g, G.box, c ? '#cbb994' : '#a9c98a', 0, 0.02, 0, 3.5, 0.06, 4);
+  pad.castShadow = false;
+  if (c) {
+    const tint = c.featured ? '#ffb547' : SIGN_COLORS[hash(c.business) % SIGN_COLORS.length];
+    part(g, G.box, '#fff3e0', 0, 0, -0.3, 3, 2.3, 2.7);
+    part(g, G.box, tint, 0, 2.3, -0.3, 3.2, 0.25, 2.9);
+    part(g, G.box, '#5a3a2a', 0.85, 0, 1.06, 0.75, 1.5, 0.06);
+    part(g, G.box, '#fff', -0.5, 0.45, 1.06, 1.4, 1.05, 0.06, { mat: glow('#8fc7e8', '#ffd98a') });
+    for (let i = 0; i < 5; i++) part(g, G.box, i % 2 ? '#ffffff' : tint, -1.2 + i * 0.6, 1.72, 1.4, 0.6, 0.1, 0.95, { rx: 0.4 });
+    part(g, G.box, '#5a3a2a', -1.1, 2.5, -0.1, 0.12, 0.5, 0.12);
+    part(g, G.box, '#5a3a2a', 1.1, 2.5, -0.1, 0.12, 0.5, 0.12);
+    board(g, signTexture([c.business], c.featured ? '#ffb547' : '#26305c', c.featured ? '#2a1a10' : '#fff8ee'), 0, 2.85, -0.1, 3.5, 1.1, tint);
+  } else {
+    part(g, G.box, '#7a5638', 0, 0, 0, 0.14, 0.9, 0.14);
+    board(g, signTexture(['PLOT ' + (n + 1), 'FREE'], '#fff8ee', '#c2185b'), 0, 0.85, 0, 1.9, 0.6, '#7a5638');
+  }
+  scene.add(g);
+  const plot = { n, x: g.position.x, z: g.position.z, owner: c || null, group: g };
+  g.traverse(m => { if (m.isMesh) { m.userData.plot = plot; shopPick.push(m); } });
+  plots.push(plot);
+  if (c) c._shop = { pos: new THREE.Vector3(g.position.x, 0, g.position.z), top: 4.4, plot };
+}
+// when the center is full, a shop's name goes on the sign outside its owner's home
+homeSigns.forEach(({ c, rot, sx, sz }) => {
+  const g = new THREE.Group();
+  g.position.copy(c._pos);
+  g.rotation.y = rot;
+  const tex = signTexture([c.business], c.featured ? '#ffb547' : '#26305c', c.featured ? '#2a1a10' : '#fff8ee');
+  const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+  [1, -1].forEach(side => {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.5), m);
+    p.position.set(sx, 1.425, sz + side * 0.056);
+    if (side < 0) p.rotation.y = Math.PI;
+    g.add(p);
+  });
+  g.userData.home = c._i;
+  scene.add(g);
+  c._homeSign = g;
+});
+document.fonts.load('700 60px Fredoka').then(() => signTextures.forEach(d => d())).catch(() => {});
 
 // ---------- forest around the edge ----------
 {
@@ -499,8 +600,15 @@ const walkers = [];
     const r = rng(hash(c.name) ^ 99);
     const hx = c._pos.x, hz = c._pos.z;
     const roadX = Math.round(hx / ROAD_GAP) * ROAD_GAP;
-    const roadZ = Math.round(b.door.z / ROAD_GAP) * ROAD_GAP;
-    const pts = [new THREE.Vector3(hx, 0, hz), new THREE.Vector3(roadX, 0, hz), new THREE.Vector3(roadX, 0, roadZ), b.door.clone()];
+    const pts = [new THREE.Vector3(hx, 0, hz), new THREE.Vector3(roadX, 0, hz)];
+    const ringR = Math.hypot(b.door.x, b.door.z);
+    {
+      // walk in to the ring in front of the job buildings, then around it, so nobody walks through a shop
+      const straight = Math.abs(roadX) < ringR ? Math.sqrt(ringR * ringR - roadX * roadX) * (Math.sign(hz) || 1) : hz;
+      const a0 = Math.atan2(straight, roadX), a1 = Math.atan2(b.door.z, b.door.x);
+      const turn = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), steps = Math.max(1, Math.ceil(Math.abs(turn) / 0.25));
+      for (let k = 0; k <= steps; k++) pts.push(new THREE.Vector3(Math.cos(a0 + turn * k / steps) * ringR, 0, Math.sin(a0 + turn * k / steps) * ringR));
+    }
     const lens = []; let total = 0;
     for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i - 1]); lens.push(l); total += l; }
     walkers.push({ c, pts, lens, total, speed: 2.2 + r() * 1.4, t: r() * 1000, color: pickFrom(PEOPLE, r) });
@@ -547,7 +655,7 @@ scene.add(marker, ringM);
 marker.visible = ringM.visible = false;
 
 // ---------- camera framing ----------
-const homeView = () => ({ target: new THREE.Vector3(0, 0, 0), pos: new THREE.Vector3(0, cityR * 1.15 + 30, cityR * 1.25 + 40) });
+const homeView = () => ({ target: new THREE.Vector3(0, 0, 0), pos: new THREE.Vector3(0, cityR * 1.1 + 16, cityR * 1.2 + 22) });
 controls.maxDistance = cityR * 3 + 150;
 { const h = homeView(); camera.position.copy(h.pos); controls.target.copy(h.target); }
 let fly = null;
@@ -556,6 +664,13 @@ function flyTo(target, distance = 32) {
   if (!isFinite(dir.x) || dir.lengthSq() < 0.1) dir.set(0, 0, 1);
   const pos = target.clone().addScaledVector(dir, distance * 0.8).setY(distance * 0.75);
   fly = { t: 0, fromT: controls.target.clone(), fromP: camera.position.clone(), toT: target.clone(), toP: pos };
+}
+
+// stand by the fountain and look at the shop's front
+function flyToShop(pos) {
+  const r = Math.hypot(pos.x, pos.z), k = (r - 13) / r;
+  fly = { t: 0, fromT: controls.target.clone(), fromP: camera.position.clone(),
+    toT: pos.clone().setY(1.8), toP: new THREE.Vector3(pos.x * k, 8.5, pos.z * k) };
 }
 
 // ---------- labels ----------
@@ -567,6 +682,13 @@ const bldLabels = Object.values(buildings).map(b => {
   el.className = 'lbl bld';
   labelBox.appendChild(el);
   return { el, pos: b.pos.clone().setY(b.top), long: `${b.type.emoji} ${b.type.label} · ${jobCount[b.type.id]}`, short: b.type.emoji };
+});
+const shopLabels = plots.filter(p => p.owner).map(p => {
+  const el = document.createElement('div');
+  el.className = 'lbl shop' + (p.owner.featured ? ' star' : '');
+  el.textContent = (p.owner.featured ? '⭐ ' : '🏪 ') + p.owner.business;
+  labelBox.appendChild(el);
+  return { el, p, pos: new THREE.Vector3(p.x, 4.4, p.z) };
 });
 const selLabel = document.createElement('div');
 selLabel.className = 'lbl sel';
@@ -603,7 +725,7 @@ function updateLabels() {
     if (!c) { el.style.display = 'none'; return; }
     if (el._c !== c) {
       el._c = c;
-      el.innerHTML = esc(c.name) + (c.business ? ` <span class="lbl-biz">· 🏪 ${esc(c.business)}</span>` : '');
+      el.innerHTML = esc(c.name) + (c.business && !c._shop ? ` <span class="lbl-biz">· 🏪 ${esc(c.business)}</span>` : '');
     }
     placeLabel(el, v.copy(c._pos).setY(c._top));
   });
@@ -613,7 +735,12 @@ function updateLabels() {
     if (b.far !== far) { b.far = far; b.el.textContent = far ? b.short : b.long; }
     placeLabel(b.el, b.pos, 0.75);
   });
-  if (selected) placeLabel(selLabel, v.copy(selected._pos).setY(selected._top + 2.4), 0.9);
+  const close = camera.position.distanceTo(controls.target) < 62;      // close up, the sign itself can be read
+  shopLabels.forEach(s => {
+    if (!showNames || close || (selected === s.p.owner && selAt === s.p.owner._shop)) s.el.style.display = 'none';
+    else placeLabel(s.el, s.pos, 0.7);
+  });
+  if (selected) placeLabel(selLabel, v.copy(selAt.pos).setY(selAt.top + 2.4), 0.9);
 }
 
 // ---------- day / night ----------
@@ -649,7 +776,7 @@ function updateSun() {
 }
 
 // ---------- UI ----------
-let selected = null;
+let selected = null, selAt = null;       // selAt: the place being looked at, their shop or their home
 const working = citizens.filter(c => c.job).length;
 document.title = `${CFG.name} · built by followers`;
 // wordmark: "Follo" + "polis" in the accent colour
@@ -702,10 +829,19 @@ $('#feed').innerHTML = (DATA.events || []).slice().sort((a, b) => b.day - a.day)
     const link = safeLink(c.link), t = jobType(c.job);
     return `<li data-n="${esc(c.name)}" class="${c.featured ? 'star' : ''}">
       <span class="shop-dot" style="background:${c.featured ? '#ffb547' : avatarColor(c)}">${c.featured ? '⭐' : t ? t.emoji : '🏪'}</span>
-      <span class="shop-txt"><b>${esc(c.business)}</b><small>@${esc(c.name)}${c.job ? ' · ' + esc(c.job) : ''}</small></span>
+      <span class="shop-txt"><b>${esc(c.business)}</b><small>${c._shop ? `Plot ${c.plot + 1} · ` : ''}@${esc(c.name)}${c.job ? ' · ' + esc(c.job) : ''}</small></span>
       ${link ? `<a class="shop-go" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">Visit ↗</a>` : ''}
     </li>`;
   }).join('') || '<li>No shops yet. Add your business to your job comment!</li>';
+  const free = plots.filter(p => !p.owner);
+  if ($('#shop-count')) {
+    $('#shop-count').innerHTML = free.length ? `<b>${free.length} of ${SHOP_PLOTS}</b> plots in the town square are free.` : 'The town square is full! New shops get a sign at home.';
+    $('#see-square').addEventListener('click', () => {
+      closePanelOnPhone();
+      deselect();
+      fly = { t: 0, fromT: controls.target.clone(), fromP: camera.position.clone(), toT: new THREE.Vector3(0, 0, 0), toP: new THREE.Vector3(0, 34, 40) };
+    });
+  }
   $('#shops').addEventListener('click', e => {
     if (e.target.closest('a')) return;
     const li = e.target.closest('li[data-n]');
@@ -766,13 +902,15 @@ function neighbours(c) {
   return out.sort((a, b) => a[0] - b[0]).slice(0, 2).map(x => x[1]);
 }
 function avatarColor(c) { return PEOPLE[hash(c.name) % PEOPLE.length]; }
-function select(c) {
+function select(c, place) {
   if (!c) return;
   selected = c;
+  selAt = c._shop && place !== 'home' ? c._shop : { pos: c._pos, top: c._top };
   closePanelOnPhone();
-  flyTo(c._pos.clone().setY(1));
-  marker.visible = ringM.visible = true;
-  ringM.position.set(c._pos.x, 0.08, c._pos.z);
+  if (selAt === c._shop) flyToShop(selAt.pos); else flyTo(c._pos.clone().setY(1));
+  ringM.visible = true;
+  marker.visible = selAt !== c._shop;      // the arrow would cover the shop's sign
+  ringM.position.set(selAt.pos.x, 0.18, selAt.pos.z);
   selLabel.textContent = '@' + c.name + (c.business ? ` · 🏪 ${c.business}` : '');
   selLabel.style.display = '';
   const t = jobType(c.job);
@@ -786,19 +924,21 @@ function select(c) {
   if (c.business) {
     const link = safeLink(c.link);
     $('#card-biz').innerHTML = `${c.featured ? '⭐ ' : '🏪 '}<span class="biz">${esc(c.business)}</span>` +
-      (link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">${link.includes('instagram.com') ? 'Instagram' : 'Visit'} ↗</a>` : '');
+      (link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">${link.includes('instagram.com') ? 'Instagram' : 'Visit'} ↗</a>` : '') +
+      (c._shop ? ` <button class="go" data-go="shop">📍 Plot ${c.plot + 1}</button>` : '');
   }
   const next = [2, 5, 10][c._lv - 1];
-  $('#card-home').innerHTML = `${LEVELS[c._lv]}${next ? ` <small style="color:var(--muted)">· ${next - (c.comments || 0)} more comment${next - (c.comments || 0) === 1 ? '' : 's'} to upgrade</small>` : ' 🏆'}`;
+  $('#card-home').innerHTML = `${LEVELS[c._lv]}${next ? ` <small style="color:var(--muted)">· ${next - (c.comments || 0)} more comment${next - (c.comments || 0) === 1 ? '' : 's'} to upgrade</small>` : ' 🏆'}` + (c._shop ? ' <button class="go" data-go="home">See home</button>' : '');
   $('#card-joined').textContent = `Day ${c.joined || 1} · ${days === 0 ? 'new today!' : `lived here ${days} day${days === 1 ? '' : 's'}`}`;
   $('#card-nbrs').innerHTML = neighbours(c).map(n => `<span class="nbr" data-n="${esc(n.name)}">@${esc(n.name)}</span>`).join(', ') || '—';
   $('#card').hidden = false;
   history.replaceState(null, '', '?c=' + encodeURIComponent(c.name));
 }
 $('#card-nbrs').addEventListener('click', e => { const n = e.target.dataset.n; if (n) select(byName.get(n)); });
+$('#card').addEventListener('click', e => { const go = e.target.closest('[data-go]'); if (go && selected) select(selected, go.dataset.go); });
 $('#card-close').addEventListener('click', deselect);
 function deselect() {
-  selected = null;
+  selected = selAt = null;
   $('#card').hidden = true;
   marker.visible = ringM.visible = false;
   selLabel.style.display = 'none';
@@ -847,7 +987,7 @@ $('#btn-story').addEventListener('click', async () => {
   const t = jobType(c.job);
   const rows = [
     ['Job', t ? `${t.emoji} ${c.job}` : '😴 Looking for work'],
-    ...(c.business ? [['Business', `🏪 ${c.business}`]] : []),
+    ...(c.business ? [['Business', `🏪 ${c.business}${c._shop ? ` · Plot ${c.plot + 1}` : ''}`]] : []),
     ['Home', `🏠 ${LEVELS[c._lv]}`],
     ['Moved in', `📅 Day ${c.joined || 1}`],
   ];
@@ -897,14 +1037,21 @@ canvas.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  const hit = ray.intersectObjects(pickable, false)[0];
-  if (hit && hit.instanceId != null) select(citizens[hit.instanceId]);
+  const hit = ray.intersectObjects(pickable.concat(shopPick), false)[0];
+  if (!hit) return;
+  const plot = hit.object.userData.plot;
+  if (plot && plot.owner) select(plot.owner, 'shop');
+  else if (plot) {
+    toast(`Plot ${plot.n + 1} is free. Comment your business to claim a plot!`);
+    const join = document.querySelector('[data-tab=join]');
+    if (join) { join.click(); $('#panel').classList.add('open'); }
+  } else if (hit.instanceId != null) select(citizens[hit.instanceId], 'home');
 });
 canvas.addEventListener('pointermove', e => {
   if (e.buttons) return;
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  canvas.style.cursor = ray.intersectObjects(pickable, false).length ? 'pointer' : '';
+  canvas.style.cursor = ray.intersectObjects(pickable.concat(shopPick), false).length ? 'pointer' : '';
 });
 
 // ---------- main loop ----------
@@ -929,7 +1076,7 @@ function tick(dt, t) {
     if (fly.t >= 1) fly = null;
   }
   if (selected) {
-    marker.position.set(selected._pos.x, selected._top + 0.6 + Math.sin(t * 3) * 0.3, selected._pos.z);
+    marker.position.set(selAt.pos.x, selAt.top + 0.6 + Math.sin(t * 3) * 0.3, selAt.pos.z);
     marker.rotation.y = t * 2;
     ringM.scale.setScalar(1 + Math.sin(t * 3) * 0.08);
   }
@@ -948,7 +1095,12 @@ function loop() {
 const recording = window.__city = {
   manual: false, time: 0, camera, controls, renderer, citizens, walkers: walkers.length,
   frame(dt) { this.time += dt; tick(dt, this.time); },
-  setHouseCount(n) { Object.values(H).forEach(m => m.count = Math.min(n, N)); },
+  plots,
+  setHouseCount(n) {
+    Object.values(H).forEach(m => m.count = Math.min(n, N));
+    citizens.forEach(c => { if (c._homeSign) c._homeSign.visible = c._i < n; });
+    plots.forEach(p => { if (p.owner) p.group.visible = p.owner._i < n; });      // a shop appears with its owner
+  },
   setWalkers(on) { pBody.count = pHead.count = on ? walkers.length : 0; },
   setTime(mode) { timeMode = mode; night = mode === 'night' ? 1 : 0; },
   // world point -> 0..1 screen position, for drawing labels onto recorded frames

@@ -159,6 +159,12 @@ h1, h3, .stat span, .card-name, .reel-day, .loader-text { font-family: Fredoka, 
 .lbl { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px;
   background: rgba(15, 18, 30, 0.72); color: #fff; transform-origin: 50% 100%; will-change: transform; }
 .lbl.bld { font-size: 12.5px; padding: 4px 10px; background: rgba(255, 181, 71, 0.92); color: #2a1a10; font-family: Fredoka; }
+.lbl.shop { background: #26305c; color: #fff8ee; font-family: Fredoka; font-size: 12.5px; padding: 3px 9px; }
+.lbl.shop.star { background: #ffb547; color: #2a1a10; }
+.go { border: 0; background: rgba(255, 181, 71, .18); color: var(--accent); border-radius: 99px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.go:hover { background: rgba(255, 181, 71, .3); }
+.shop-count { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.shop-count b { color: var(--accent); }
 .lbl.sel { background: var(--accent-2); font-size: 13px; padding: 4px 10px; z-index: 2; }
 
 /* reel mode */

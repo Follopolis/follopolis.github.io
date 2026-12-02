@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
   <script>
     // always load fresh copies so daily updates show up straight away
     for (const f of ['config', 'jobs', 'data']) document.write(`<script src="js/${f}.js?v=${Date.now()}"><\/script>`);
@@ -95,14 +95,16 @@
       <ul id="jobs"></ul>
     </div>
     <div class="tab" id="tab-shops">
-      <p class="fine" style="margin:0 0 8px">Businesses run by citizens. Comment your job and business name to put up a shop sign.</p>
+      <p class="fine" style="margin:0 0 8px">Comment your job and business name to open a shop. The town square is only for shops.</p>
+      <p class="shop-count" id="shop-count"></p>
+      <button class="btn" id="see-square" style="width:100%;margin-bottom:10px">⛲ See the town square</button>
       <ul id="shops"></ul>
     </div>
     <div class="tab" id="tab-join">
       <ol class="steps">
         <li><b>Follow</b> <span class="handle"></span> and a home is built for you.</li>
         <li><b>Comment a job</b> on any post (baker, pirate, wizard…). Your citizen starts working.</li>
-        <li><b>Got a business?</b> Add it to your comment: <i>Baker | Luna's Bakes | @lunasbakes</i>. Your house gets a shop sign and you're listed under Shops.</li>
+        <li><b>Got a business?</b> Add it to your comment: <i>Baker | Luna's Bakes | @lunasbakes</i>. You get your own shop in the town square with your name on the sign (while the 24 plots last).</li>
         <li><b>Keep commenting</b> to level up: Hut → House → Villa → Mansion.</li>
         <li><b>Find yourself</b> here and share your story card.</li>
       </ol>
@@ -169,7 +171,7 @@
       <ul class="welcome-steps">
         <li><span>🏠</span><div><b>Follow</b> <span class="handle"></span><small>A home is built for you</small></div></li>
         <li><span>💬</span><div><b>Comment a job</b><small>Baker, pirate, wizard… your citizen goes to work</small></div></li>
-        <li><span>🏪</span><div><b>Add your business</b><small>Your house gets a free shop sign</small></div></li>
+        <li><span>🏪</span><div><b>Add your business</b><small>Get a free shop in the town square, with your name on it</small></div></li>
       </ul>
       <div class="welcome-actions">
         <button class="btn primary" id="welcome-go">Explore the city</button>
@@ -182,6 +184,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/city.js?v=7"></script>
+  <script type="module" src="js/city.js?v=8"></script>
 </body>
 </html>

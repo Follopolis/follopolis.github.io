@@ -28,3 +28,28 @@ window.jobType = function (job) {
   for (const t of window.JOB_TYPES) if (t.words.some(w => words.some(x => x.startsWith(w)))) return t;
   return window.JOB_TYPES[window.JOB_TYPES.length - 1];
 };
+
+// The town square has this many plots, and they are only for shops. Homes are outside the square.
+window.SHOP_PLOTS = 24;
+
+// Gives every citizen a fixed `home` number, and every shop a fixed `plot` number (0-23) in the center.
+// Numbers are saved in data.js and never change, so nobody moves when someone else joins, opens a shop or leaves.
+window.assignPlots = function (citizens) {
+  const fill = (list, key, limit) => {
+    const used = new Set(), missing = [];
+    for (const c of list) {
+      const n = c[key];
+      if (Number.isInteger(n) && n >= 0 && n < limit && !used.has(n)) used.add(n);
+      else { delete c[key]; missing.push(c); }
+    }
+    let n = 0;
+    for (const c of missing) {
+      while (used.has(n)) n++;
+      if (n >= limit) break;      // the center is full: this shop stays at its owner's home
+      c[key] = n; used.add(n);
+    }
+  };
+  fill(citizens, 'home', Infinity);
+  citizens.forEach(c => { if (!c.business) delete c.plot; });
+  fill(citizens.filter(c => c.business), 'plot', window.SHOP_PLOTS);
+};

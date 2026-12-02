@@ -4,8 +4,8 @@
 
 | File | Post it on | Length |
 |---|---|---|
-| `brand/follopolis-reel-day2.mp4` | Instagram Reel | 29 s |
-| `brand/follopolis-short-day2.mp4` | YouTube Short | 25 s |
+| `brand/follopolis-reel-day2.mp4` | Instagram Reel | 31 s |
+| `brand/follopolis-short-day2.mp4` | YouTube Short | 30 s |
 | `brand/follopolis-video-founders.mp4` | YouTube video (post on Day 3) | 82 s |
 
 Publish the Day 2 city **before** posting, so people who look for the houses find them.
@@ -17,7 +17,8 @@ Your startup gets a FREE shop in my city 🏪
 Day 1: one house.
 Day 2: people moved in, and shop #1 opened 📍
 
-Want shop #2?
+The center is only for shops: 24 plots, 23 still free.
+Want Plot 2?
 👇 Comment your job + your business
 e.g. Founder | Your Startup
 
@@ -28,10 +29,10 @@ Find your house: link in bio
 
 **Reel pinned comment**
 ```
-Shop #2 is free 🏪 What's your business called?
+Plot 2 is free 🏪 What's your business called?
 ```
 
-**Short title:** `Shop #2 in my city is FREE. Who wants it? 🏪 #shorts`
+**Short title:** `Plot 2 in my city is FREE. Who wants it? 🏪 #shorts`
 
 **Short description**
 ```
@@ -42,7 +43,7 @@ Day 2 of Follopolis, the city built by its followers. Comment your job and your 
 
 **Short pinned comment**
 ```
-Shop #2 is free 🏪 What's your business called?
+Plot 2 is free 🏪 What's your business called?
 ```
 
 Accept requests on **both** YouTube and Instagram. Turn on the AI label on Instagram (the voice is AI).
@@ -61,8 +62,8 @@ Three different videos aimed at founders and small-business owners. They have a 
 Shots of the big city are marked **PREVIEW · example city**, and the videos say the real city is on Day 1 with 0 shops. Keep that: founders check, and honesty builds trust.
 
 **The offer the videos make** (keep these true when people comment):
-- Comment `job | business | @handle` and their house becomes a shop with a sign, a link and a listing in the Shops tab.
-- Houses fill from the centre outward, in the order people are added. Early shops get spots by the town square only while those spots last.
+- Comment `job | business | @handle` and they get a shop in the town square with their name on the sign, a link (if they send one) and a listing in the Shops tab.
+- The town square has 24 plots, only for shops, first come first served. When it is full, new shops get a named sign at their home.
 - It's free. Featured shops (you pick them in `admin.html`) get a gold sign.
 
 ### Instagram Reel

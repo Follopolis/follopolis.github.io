@@ -59,7 +59,8 @@ python -m http.server 8080
 - First-time visitors get a short welcome screen (how to join, Instagram and YouTube links). It shows once per browser, never on shared `?c=` links or inside `brand.html`.
 - Instagram and YouTube buttons sit next to the city name. Both handles live in `js/config.js`.
 - Sharing the link on WhatsApp, Instagram DMs or X shows a branded preview card.
-- People can add a business to their job comment: `username: Baker | Luna's Bakes | @lunasbakes`. Their house gets a shop sign, the business shows next to their name, and they're listed in the **Shops** tab with a link. Featured shops (set in `admin.html`) get a gold sign and go to the top.
+- **The town square is only for shops.** It has 24 plots around the fountain. People add a business in their job comment: `username: Baker | Luna's Bakes | @lunasbakes`. They get a shop with their name on the sign, next free plot first. When all 24 are taken, new shops get a named sign at home. Featured shops (set in `admin.html`) get a gold sign.
+- Homes are outside the square. Each person's home and plot numbers are saved in `js/data.js`, so nobody moves when others join or leave.
 - Search a username or business name to fly to their house. A link like `?c=username` opens straight to them.
 - Click any house to see who lives there.
 - **Story card** button saves a 1080×1920 image for Instagram stories.
