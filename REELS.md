@@ -4,7 +4,7 @@
 
 | File | Post it on | Length |
 |---|---|---|
-| `brand/follopolis-reel-day2.mp4` | Instagram Reel | 31 s |
+| `brand/follopolis-reel-day2.mp4` | Instagram Reel | 32 s |
 | `brand/follopolis-short-day2.mp4` | YouTube Short | 30 s |
 | `brand/follopolis-video-founders.mp4` | YouTube video (post on Day 3) | 82 s |
 

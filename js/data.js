@@ -5,6 +5,10 @@ window.CITY_DATA = {
  "events": [
   {
    "day": 2,
+   "text": "The Town Hall and the Tech Hub opened. Tap a building to see who works there 💻"
+  },
+  {
+   "day": 2,
    "text": "The plots around the fountain are now only for shops. There are 24, and LimeG has Plot 1 📍"
   },
   {

@@ -182,8 +182,10 @@ scene.add(meadow);
 }
 
 // ---------- job buildings ----------
+// a building appears when someone works there. People with a business work at their own shop instead.
+const workType = c => (c.business ? null : jobType(c.job));
 const jobCount = {};
-for (const c of citizens) { const t = jobType(c.job); if (t) jobCount[t.id] = (jobCount[t.id] || 0) + 1; }
+for (const c of citizens) { const t = workType(c); if (t) jobCount[t.id] = (jobCount[t.id] || 0) + 1; }
 
 function roofHouse(g, wall, roof, w, h, d, x = 0, z = 0) {
   part(g, G.box, wall, x, 0, z, w, h, d);
@@ -352,6 +354,37 @@ const BUILDERS = {
       l.material.emissiveIntensity = 1.6;
     }));
   },
+  townhall(g) {
+    part(g, G.box, '#e9e2d2', 0, 0, 0, 7, 0.5, 4.6);
+    part(g, G.box, '#f7f1e3', 0, 0.5, -0.4, 6, 3.2, 3.2);
+    for (let i = 0; i < 5; i++) part(g, G.cyl, '#ffffff', -2.6 + i * 1.3, 0.5, 1.7, 0.45, 3.2, 0.45);
+    part(g, G.box, '#e9e2d2', 0, 3.7, 0.2, 6.8, 0.35, 4.4);
+    part(g, G.prism, '#c96f4a', 0, 4.05, 0.2, 6.6, 1.1, 3.7);
+    part(g, G.box, '#5a3a2a', 0, 0.5, 1.22, 1, 2, 0.06);
+    part(g, G.box, '#f7f1e3', 0, 4.4, 0, 1.6, 2.2, 1.6);
+    part(g, G.ball, '#fff', 0, 5.8, 0.82, 1, 1, 0.12, { mat: glow('#fff6dc', '#ffd27a') });
+    part(g, G.pyramid, '#3f5f8f', 0, 6.6, 0, 1.7, 1.2, 1.7);
+    part(g, G.cyl, '#4a4a55', 0, 7.7, 0, 0.1, 1.7, 0.1);
+    const flag = part(g, G.box, '#ff6f91', 0.5, 8.7, 0, 1, 0.6, 0.06);
+    animations.push(t => { flag.rotation.y = Math.sin(t * 2.2) * 0.35; });
+  },
+  tech(g) {
+    part(g, G.box, '#d7e3ee', 0, 0, 0, 5.4, 0.4, 4.2);
+    part(g, G.box, '#2c3e66', 0, 0.4, 0, 5, 4.4, 3.6);
+    for (let y = 0; y < 3; y++) for (let k = 0; k < 4; k++) part(g, G.box, '#fff', -1.75 + k * 1.17, 1.15 + y * 1.2, 1.82, 0.9, 0.8, 0.06, { mat: glow('#7fd4f5', '#5fe0ff') });
+    part(g, G.box, '#1c2747', 0, 4.8, 0, 5.2, 0.25, 3.8);
+    part(g, G.box, '#1c2747', 0, 5.05, 0.9, 3.4, 1.3, 0.2);
+    // the sign says </>
+    const ink = glow('#7dffc8', '#4dffb4');
+    part(g, G.box, '#fff', -0.95, 5.65, 1.02, 0.6, 0.14, 0.06, { mat: ink, rz: 0.6 });
+    part(g, G.box, '#fff', -0.95, 5.36, 1.02, 0.6, 0.14, 0.06, { mat: ink, rz: -0.6 });
+    part(g, G.box, '#fff', 0.1, 5.3, 1.02, 0.14, 0.9, 0.06, { mat: ink, rz: -0.3 });
+    part(g, G.box, '#fff', 0.95, 5.65, 1.02, 0.6, 0.14, 0.06, { mat: ink, rz: -0.6 });
+    part(g, G.box, '#fff', 0.95, 5.36, 1.02, 0.6, 0.14, 0.06, { mat: ink, rz: 0.6 });
+    part(g, G.cyl, '#8a94a6', -1.8, 5.05, -1, 0.12, 2.4, 0.12);
+    const ping = part(g, G.ball, '#f00', -1.8, 7.5, -1, 0.4, 0.4, 0.4, { mat: glow('#ff6f91', '#ff3d77') });
+    animations.push(t => { ping.scale.setScalar(0.35 + Math.abs(Math.sin(t * 2)) * 0.2); });
+  },
   workshop(g) {
     roofHouse(g, '#a07a55', '#5b4636', 4.6, 3, 3.6);
     part(g, G.box, '#5b4636', 0, 0, 1.82, 1.6, 2, 0.05);
@@ -361,6 +394,7 @@ const BUILDERS = {
   },
 };
 
+const buildPick = [];   // building parts that can be clicked
 const buildings = {};   // type id -> { pos, label }
 JOB_TYPES.forEach((type, i) => {
   if (!jobCount[type.id]) return;
@@ -373,6 +407,7 @@ JOB_TYPES.forEach((type, i) => {
   g.scale.setScalar(s);
   scene.add(g);
   const door = new THREE.Vector3(Math.cos(a) * (JOB_R - 4.5), 0, Math.sin(a) * (JOB_R - 4.5));
+  g.traverse(m => { if (m.isMesh) { m.userData.building = type.id; buildPick.push(m); } });
   buildings[type.id] = { pos: g.position.clone(), door, type, top: (type.id === 'tower' ? 15 : type.id === 'dragon' ? 9 : 8) * s };
 });
 
@@ -523,7 +558,7 @@ for (let n = 0; n < SHOP_PLOTS; n++) {
   const plot = { n, x: g.position.x, z: g.position.z, owner: c || null, group: g };
   g.traverse(m => { if (m.isMesh) { m.userData.plot = plot; shopPick.push(m); } });
   plots.push(plot);
-  if (c) c._shop = { pos: new THREE.Vector3(g.position.x, 0, g.position.z), top: 4.4, plot };
+  if (c) c._shop = { pos: new THREE.Vector3(g.position.x, 0, g.position.z), top: 4.4, plot, angle: a };
 }
 // when the center is full, a shop's name goes on the sign outside its owner's home
 homeSigns.forEach(({ c, rot, sx, sz }) => {
@@ -593,22 +628,26 @@ const stars = (() => {
 // ---------- walking citizens ----------
 const walkers = [];
 {
-  const working = citizens.filter(c => jobType(c.job) && buildings[jobType(c.job).id]);
+  const working = citizens.filter(c => c._shop || (workType(c) && buildings[workType(c).id]));
   const chosen = working.slice(-350);
   for (const c of chosen) {
-    const b = buildings[jobType(c.job).id];
+    const ringDoor = JOB_R - 4.5, gap = c._shop && c._shop.angle + Math.PI / SHOP_PLOTS;
+    // shop owners leave the ring through the gap beside their shop
+    const door = c._shop ? new THREE.Vector3(Math.cos(gap) * ringDoor, 0, Math.sin(gap) * ringDoor) : buildings[workType(c).id].door;
     const r = rng(hash(c.name) ^ 99);
     const hx = c._pos.x, hz = c._pos.z;
     const roadX = Math.round(hx / ROAD_GAP) * ROAD_GAP;
     const pts = [new THREE.Vector3(hx, 0, hz), new THREE.Vector3(roadX, 0, hz)];
-    const ringR = Math.hypot(b.door.x, b.door.z);
+    const ringR = Math.hypot(door.x, door.z);
     {
       // walk in to the ring in front of the job buildings, then around it, so nobody walks through a shop
       const straight = Math.abs(roadX) < ringR ? Math.sqrt(ringR * ringR - roadX * roadX) * (Math.sign(hz) || 1) : hz;
-      const a0 = Math.atan2(straight, roadX), a1 = Math.atan2(b.door.z, b.door.x);
+      const a0 = Math.atan2(straight, roadX), a1 = Math.atan2(door.z, door.x);
       const turn = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), steps = Math.max(1, Math.ceil(Math.abs(turn) / 0.25));
       for (let k = 0; k <= steps; k++) pts.push(new THREE.Vector3(Math.cos(a0 + turn * k / steps) * ringR, 0, Math.sin(a0 + turn * k / steps) * ringR));
     }
+    if (c._shop) pts.push(new THREE.Vector3(Math.cos(gap) * (SHOP_R - 3.4), 0, Math.sin(gap) * (SHOP_R - 3.4)),
+      new THREE.Vector3(Math.cos(c._shop.angle) * (SHOP_R - 2.8), 0, Math.sin(c._shop.angle) * (SHOP_R - 2.8)));
     const lens = []; let total = 0;
     for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i - 1]); lens.push(l); total += l; }
     walkers.push({ c, pts, lens, total, speed: 2.2 + r() * 1.4, t: r() * 1000, color: pickFrom(PEOPLE, r) });
@@ -680,6 +719,7 @@ for (let i = 0; i < 45; i++) { const el = document.createElement('div'); el.clas
 const bldLabels = Object.values(buildings).map(b => {
   const el = document.createElement('div');
   el.className = 'lbl bld';
+  el.addEventListener('click', () => showBuilding(b.type.id));
   labelBox.appendChild(el);
   return { el, pos: b.pos.clone().setY(b.top), long: `${b.type.emoji} ${b.type.label} · ${jobCount[b.type.id]}`, short: b.type.emoji };
 });
@@ -777,7 +817,7 @@ function updateSun() {
 
 // ---------- UI ----------
 let selected = null, selAt = null;       // selAt: the place being looked at, their shop or their home
-const working = citizens.filter(c => c.job).length;
+const working = citizens.filter(c => c.job || c.business).length;
 document.title = `${CFG.name} · built by followers`;
 // wordmark: "Follo" + "polis" in the accent colour
 $('#city-name').innerHTML = esc(CFG.name).replace(/(polis)$/i, '<span>$1</span>');
@@ -811,7 +851,7 @@ $('#feed').innerHTML = (DATA.events || []).slice().sort((a, b) => b.day - a.day)
   }).join('') || '<li>No jobs yet. Comment a job to start one!</li>';
   $('#jobs').addEventListener('click', e => {
     const li = e.target.closest('li[data-b]');
-    if (li) { flyTo(buildings[li.dataset.b].pos, 38); closePanelOnPhone(); }
+    if (li) showBuilding(li.dataset.b);
   });
   $('#rare').innerHTML = RARE_JOBS.map(j => {
     const who = citizens.find(c => (c.job || '').toLowerCase().trim() === j);
@@ -839,6 +879,7 @@ $('#feed').innerHTML = (DATA.events || []).slice().sort((a, b) => b.day - a.day)
     $('#see-square').addEventListener('click', () => {
       closePanelOnPhone();
       deselect();
+      hideBuilding();
       fly = { t: 0, fromT: controls.target.clone(), fromP: camera.position.clone(), toT: new THREE.Vector3(0, 0, 0), toP: new THREE.Vector3(0, 34, 40) };
     });
   }
@@ -904,6 +945,7 @@ function neighbours(c) {
 function avatarColor(c) { return PEOPLE[hash(c.name) % PEOPLE.length]; }
 function select(c, place) {
   if (!c) return;
+  hideBuilding();
   selected = c;
   selAt = c._shop && place !== 'home' ? c._shop : { pos: c._pos, top: c._top };
   closePanelOnPhone();
@@ -919,7 +961,8 @@ function select(c, place) {
   $('#card-avatar').style.background = avatarColor(c);
   $('#card-name').textContent = '@' + c.name;
   $('#card-no').textContent = `Citizen #${(c._i + 1).toLocaleString()}`;
-  $('#card-job').innerHTML = t ? `${t.emoji} ${esc(c.job)} <small style="color:var(--muted)">· ${t.label}</small>` : '<span class="want">Looking for work. Comment a job on any post!</span>';
+  $('#card-job').innerHTML = c.business ? `🏪 ${esc(c.job || 'Shop owner')} <small style="color:var(--muted)">· own shop</small>`
+    : t ? `${t.emoji} ${esc(c.job)} <small style="color:var(--muted)">· ${t.label}</small>` : '<span class="want">Looking for work. Comment a job on any post!</span>';
   document.querySelectorAll('.biz-row').forEach(e => e.hidden = !c.business);
   if (c.business) {
     const link = safeLink(c.link);
@@ -944,6 +987,34 @@ function deselect() {
   selLabel.style.display = 'none';
   history.replaceState(null, '', location.pathname);
 }
+
+// building card: what the place is and who works there
+const bcard = document.createElement('section');
+bcard.className = 'card';
+bcard.id = 'bcard';
+bcard.hidden = true;
+document.body.appendChild(bcard);
+function showBuilding(id) {
+  const b = buildings[id];
+  if (!b) return;
+  deselect();
+  closePanelOnPhone();
+  flyTo(b.pos.clone().setY(2), 38);
+  const staff = citizens.filter(c => workType(c) === b.type), shown = staff.slice(0, 12);
+  bcard.innerHTML = `<button class="close" aria-label="Close">×</button>
+    <div class="card-name">${b.type.emoji} ${b.type.label}</div>
+    <p class="b-about">${b.type.about}</p>
+    <div class="b-staff"><small>${staff.length} ${staff.length === 1 ? 'person works' : 'people work'} here</small>
+    ${shown.map(c => `<button class="go" data-n="${esc(c.name)}">@${esc(c.name)} · ${esc(c.job)}</button>`).join('')}
+    ${staff.length > shown.length ? `<small>and ${staff.length - shown.length} more</small>` : ''}</div>`;
+  bcard.hidden = false;
+}
+function hideBuilding() { bcard.hidden = true; }
+bcard.addEventListener('click', e => {
+  if (e.target.closest('.close')) return hideBuilding();
+  const n = e.target.closest('[data-n]');
+  if (n) select(byName.get(n.dataset.n), 'home');
+});
 
 function toast(msg) {
   const t = $('#toast');
@@ -986,7 +1057,7 @@ $('#btn-story').addEventListener('click', async () => {
   x.fillStyle = '#b4b0c4'; x.font = '500 38px Inter'; x.fillText(`Citizen #${(c._i + 1).toLocaleString()}`, W / 2, 1258);
   const t = jobType(c.job);
   const rows = [
-    ['Job', t ? `${t.emoji} ${c.job}` : '😴 Looking for work'],
+    ['Job', c.business ? `🏪 ${c.job || 'Shop owner'}` : t ? `${t.emoji} ${c.job}` : '😴 Looking for work'],
     ...(c.business ? [['Business', `🏪 ${c.business}${c._shop ? ` · Plot ${c.plot + 1}` : ''}`]] : []),
     ['Home', `🏠 ${LEVELS[c._lv]}`],
     ['Moved in', `📅 Day ${c.joined || 1}`],
@@ -1020,7 +1091,7 @@ function setReel(on) {
   document.body.classList.toggle('reel', on);
   $('#reel').hidden = !on;
   controls.autoRotate = on;
-  if (on) { deselect(); toast('Reel mode. Press Esc to exit'); }
+  if (on) { deselect(); hideBuilding(); toast('Reel mode. Press Esc to exit'); }
 }
 $('#btn-reel').addEventListener('click', () => setReel(true));
 addEventListener('keydown', e => {
@@ -1037,8 +1108,9 @@ canvas.addEventListener('pointerup', e => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  const hit = ray.intersectObjects(pickable.concat(shopPick), false)[0];
+  const hit = ray.intersectObjects(pickable.concat(shopPick, buildPick), false)[0];
   if (!hit) return;
+  if (hit.object.userData.building) return showBuilding(hit.object.userData.building);
   const plot = hit.object.userData.plot;
   if (plot && plot.owner) select(plot.owner, 'shop');
   else if (plot) {
@@ -1051,7 +1123,7 @@ canvas.addEventListener('pointermove', e => {
   if (e.buttons) return;
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  canvas.style.cursor = ray.intersectObjects(pickable.concat(shopPick), false).length ? 'pointer' : '';
+  canvas.style.cursor = ray.intersectObjects(pickable.concat(shopPick, buildPick), false).length ? 'pointer' : '';
 });
 
 // ---------- main loop ----------

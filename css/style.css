@@ -136,6 +136,13 @@ h1, h3, .stat span, .card-name, .reel-day, .loader-text { font-family: Fredoka, 
 .controls button:hover { background: rgba(255, 255, 255, 0.1); }
 .controls button.on { background: rgba(255, 181, 71, .2); color: var(--accent); }
 
+/* building card */
+.b-about { margin: 6px 0 12px; color: var(--muted); }
+.b-staff { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.b-staff small { color: var(--muted); }
+.b-staff .go { white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.lbl.bld { pointer-events: auto; cursor: pointer; }
+
 /* citizen card */
 .card { position: fixed; z-index: 20; left: 16px; top: 190px; width: 300px; padding: 18px; background: var(--glass-strong);
   border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(14px);
