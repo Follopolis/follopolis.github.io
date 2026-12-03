@@ -552,7 +552,7 @@ for (let n = 0; n < SHOP_PLOTS; n++) {
     board(g, signTexture([c.business], c.featured ? '#ffb547' : '#26305c', c.featured ? '#2a1a10' : '#fff8ee'), 0, 2.85, -0.1, 3.5, 1.1, tint);
   } else {
     part(g, G.box, '#7a5638', 0, 0, 0, 0.14, 0.9, 0.14);
-    board(g, signTexture(['PLOT ' + (n + 1), 'FREE'], '#fff8ee', '#c2185b'), 0, 0.85, 0, 1.9, 0.6, '#7a5638');
+    board(g, signTexture(['YOUR SHOP', 'HERE'], '#fff8ee', '#c2185b'), 0, 0.85, 0, 1.9, 0.6, '#7a5638');
   }
   scene.add(g);
   const plot = { n, x: g.position.x, z: g.position.z, owner: c || null, group: g };
@@ -869,13 +869,13 @@ $('#feed').innerHTML = (DATA.events || []).slice().sort((a, b) => b.day - a.day)
     const link = safeLink(c.link), t = jobType(c.job);
     return `<li data-n="${esc(c.name)}" class="${c.featured ? 'star' : ''}">
       <span class="shop-dot" style="background:${c.featured ? '#ffb547' : avatarColor(c)}">${c.featured ? '⭐' : t ? t.emoji : '🏪'}</span>
-      <span class="shop-txt"><b>${esc(c.business)}</b><small>${c._shop ? `Plot ${c.plot + 1} · ` : ''}@${esc(c.name)}${c.job ? ' · ' + esc(c.job) : ''}</small></span>
+      <span class="shop-txt"><b>${esc(c.business)}</b><small>${c._shop ? `Shop #${c.plot + 1} · ` : ''}@${esc(c.name)}${c.job ? ' · ' + esc(c.job) : ''}</small></span>
       ${link ? `<a class="shop-go" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">Visit ↗</a>` : ''}
     </li>`;
   }).join('') || '<li>No shops yet. Add your business to your job comment!</li>';
   const free = plots.filter(p => !p.owner);
   if ($('#shop-count')) {
-    $('#shop-count').innerHTML = free.length ? `<b>${free.length} of ${SHOP_PLOTS}</b> plots in the town square are free.` : 'The town square is full! New shops get a sign at home.';
+    $('#shop-count').innerHTML = free.length ? `<b>${free.length} of ${SHOP_PLOTS}</b> shop spaces in the town square are free.` : 'The town square is full! New shops get a sign at home.';
     $('#see-square').addEventListener('click', () => {
       closePanelOnPhone();
       deselect();
@@ -968,7 +968,7 @@ function select(c, place) {
     const link = safeLink(c.link);
     $('#card-biz').innerHTML = `${c.featured ? '⭐ ' : '🏪 '}<span class="biz">${esc(c.business)}</span>` +
       (link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">${link.includes('instagram.com') ? 'Instagram' : 'Visit'} ↗</a>` : '') +
-      (c._shop ? ` <button class="go" data-go="shop">📍 Plot ${c.plot + 1}</button>` : '');
+      (c._shop ? ` <button class="go" data-go="shop">📍 Shop #${c.plot + 1}</button>` : '');
   }
   const next = [2, 5, 10][c._lv - 1];
   $('#card-home').innerHTML = `${LEVELS[c._lv]}${next ? ` <small style="color:var(--muted)">· ${next - (c.comments || 0)} more comment${next - (c.comments || 0) === 1 ? '' : 's'} to upgrade</small>` : ' 🏆'}` + (c._shop ? ' <button class="go" data-go="home">See home</button>' : '');
@@ -1058,7 +1058,7 @@ $('#btn-story').addEventListener('click', async () => {
   const t = jobType(c.job);
   const rows = [
     ['Job', c.business ? `🏪 ${c.job || 'Shop owner'}` : t ? `${t.emoji} ${c.job}` : '😴 Looking for work'],
-    ...(c.business ? [['Business', `🏪 ${c.business}${c._shop ? ` · Plot ${c.plot + 1}` : ''}`]] : []),
+    ...(c.business ? [['Business', `🏪 ${c.business}${c._shop ? ` · Shop #${c.plot + 1}` : ''}`]] : []),
     ['Home', `🏠 ${LEVELS[c._lv]}`],
     ['Moved in', `📅 Day ${c.joined || 1}`],
   ];
@@ -1114,7 +1114,7 @@ canvas.addEventListener('pointerup', e => {
   const plot = hit.object.userData.plot;
   if (plot && plot.owner) select(plot.owner, 'shop');
   else if (plot) {
-    toast(`Plot ${plot.n + 1} is free. Comment your business to claim a plot!`);
+    toast('This space is free. Comment your business name and your shop goes here!');
     const join = document.querySelector('[data-tab=join]');
     if (join) { join.click(); $('#panel').classList.add('open'); }
   } else if (hit.instanceId != null) select(citizens[hit.instanceId], 'home');

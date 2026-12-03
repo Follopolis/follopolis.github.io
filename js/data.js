@@ -1,15 +1,19 @@
 // This file holds the whole city. Update it with admin.html, then replace this file.
 window.CITY_DATA = {
- "day": 2,
+ "day": 3,
  "highlight": null,
  "events": [
+  {
+   "day": 3,
+   "text": "Shop #2 opened: Temkin Prints, 3D printing and laser engraving 🏪"
+  },
   {
    "day": 2,
    "text": "The Town Hall and the Tech Hub opened. Tap a building to see who works there 💻"
   },
   {
    "day": 2,
-   "text": "The plots around the fountain are now only for shops. There are 24, and LimeG has Plot 1 📍"
+   "text": "The space around the fountain is now only for businesses. There is room for 24, and LimeG was first 📍"
   },
   {
    "day": 2,
@@ -71,6 +75,15 @@ window.CITY_DATA = {
    "joined": 2,
    "comments": 0,
    "home": 6
+  },
+  {
+   "name": "leor_temkin",
+   "job": "",
+   "joined": 3,
+   "comments": 1,
+   "business": "Temkin Prints",
+   "home": 7,
+   "plot": 1
   }
  ]
 };
