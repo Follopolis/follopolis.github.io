@@ -5,7 +5,7 @@ window.CITY_DATA = {
  "events": [
   {
    "day": 4,
-   "text": "Nine people moved in from YouTube, including a rocket engineer, a YouTuber and a cat 🐈"
+   "text": "Ten people moved in from YouTube and Instagram, including a rocket engineer, a YouTuber and a cat 🐈"
   },
   {
    "day": 3,
@@ -82,10 +82,11 @@ window.CITY_DATA = {
   },
   {
    "name": "leor_temkin",
-   "job": "",
+   "job": "Founder",
    "joined": 3,
-   "comments": 1,
+   "comments": 3,
    "business": "Temkin Prints",
+   "link": "https://www.temkinprints.com",
    "home": 7,
    "plot": 1
   },
@@ -152,6 +153,13 @@ window.CITY_DATA = {
    "comments": 1,
    "home": 16,
    "pet": "cat"
+  },
+  {
+   "name": "rg_communication_1",
+   "job": "Mobile shop owner",
+   "joined": 4,
+   "comments": 1,
+   "home": 17
   }
  ]
 };
