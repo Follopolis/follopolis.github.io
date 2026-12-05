@@ -758,10 +758,10 @@ labelBox.appendChild(selLabel);
 
 let showNames = true, nearby = [], frame = 0;
 const proj = new THREE.Vector3();
-function placeLabel(el, world, minScale = 0.7) {
+function placeLabel(el, world, minScale = 0.7, minY = 0) {
   proj.copy(world).project(camera);
   if (proj.z > 1 || Math.abs(proj.x) > 1.1 || Math.abs(proj.y) > 1.1) { el.style.display = 'none'; return; }
-  const x = (proj.x + 1) / 2 * innerWidth, y = (1 - proj.y) / 2 * innerHeight;
+  const x = (proj.x + 1) / 2 * innerWidth, y = Math.max(minY, (1 - proj.y) / 2 * innerHeight);
   const dist = camera.position.distanceTo(world);
   const s = Math.max(minScale, Math.min(1.1, 40 / dist));
   el.style.display = '';
@@ -801,7 +801,9 @@ function updateLabels() {
     if (!showNames || close || (selected === s.p.owner && selAt === s.p.owner._shop)) s.el.style.display = 'none';
     else placeLabel(s.el, s.pos, 0.7);
   });
-  if (selected) placeLabel(selLabel, v.copy(selAt.pos).setY(selAt.top + 2.4), 0.9);
+  // a shop's label sits just above its sign, and never slides under the box at the top (search bar, or the city box on phones)
+  if (selected) placeLabel(selLabel, v.copy(selAt.pos).setY(selAt.top + (selAt === selected._shop ? 0.9 : 2.4)), 0.9,
+    document.querySelector(innerWidth > 760 ? '.search' : '.brand').getBoundingClientRect().bottom + 34);
 }
 
 // ---------- day / night ----------
@@ -982,17 +984,20 @@ function select(c, place) {
   $('#card-avatar').style.background = avatarColor(c);
   $('#card-name').textContent = '@' + c.name;
   $('#card-no').textContent = `Citizen #${(c._i + 1).toLocaleString()}`;
-  $('#card-job').innerHTML = c.business ? `🏪 ${esc(c.job || 'Shop owner')} <small style="color:var(--muted)">· own shop</small>`
-    : t ? `${t.emoji} ${esc(c.job)} <small style="color:var(--muted)">· ${t.label}</small>` : '<span class="want">Looking for work. Comment a job on any post!</span>';
+  const sub = t => `<span class="sub">${t}</span>`;
+  $('#card-job').innerHTML = c.business ? `🏪 ${esc(c.job || 'Shop owner')}${sub('Works at their own shop')}`
+    : t ? `${t.emoji} ${esc(c.job)}${sub('Works at the ' + t.label)}` : '<span class="want">Looking for work. Comment a job on any post!</span>';
   document.querySelectorAll('.biz-row').forEach(e => e.hidden = !c.business);
   if (c.business) {
-    const link = safeLink(c.link);
+    const link = safeLink(c.link), ig = link.includes('instagram.com');
+    const acts = (link ? `<a class="go" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">${ig ? '📷 Instagram' : '🌐 Website'} ↗</a>` : '') +
+      (c._shop ? `<button class="go" data-go="shop">📍 Shop #${c.plot + 1}</button>` : '');
     $('#card-biz').innerHTML = `${c.featured ? '⭐ ' : '🏪 '}<span class="biz">${esc(c.business)}</span>` +
-      (link ? ` · <a href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">${link.includes('instagram.com') ? 'Instagram' : 'Visit'} ↗</a>` : '') +
-      (c._shop ? ` <button class="go" data-go="shop">📍 Shop #${c.plot + 1}</button>` : '');
+      (c._shop ? '' : sub('Sign outside their home')) + (acts ? `<span class="acts">${acts}</span>` : '');
   }
-  const next = [2, 5, 10][c._lv - 1];
-  $('#card-home').innerHTML = `${LEVELS[c._lv]}${next ? ` <small style="color:var(--muted)">· ${next - (c.comments || 0)} more comment${next - (c.comments || 0) === 1 ? '' : 's'} to upgrade</small>` : ' 🏆'}` + (c._shop ? ' <button class="go" data-go="home">See home</button>' : '');
+  const next = [2, 5, 10][c._lv - 1], left = next - (c.comments || 0);
+  $('#card-home').innerHTML = LEVELS[c._lv] + (next ? sub(`${left} more comment${left === 1 ? '' : 's'} to upgrade`) : ' 🏆') +
+    (c._shop ? '<span class="acts"><button class="go" data-go="home">🏠 See home</button></span>' : '');
   $('#card-joined').textContent = `Day ${c.joined || 1} · ${days === 0 ? 'new today!' : `lived here ${days} day${days === 1 ? '' : 's'}`}`;
   $('#card-nbrs').innerHTML = neighbours(c).map(n => `<span class="nbr" data-n="${esc(n.name)}">@${esc(n.name)}</span>`).join(', ') || '—';
   $('#card').hidden = false;

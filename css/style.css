@@ -156,7 +156,11 @@ h1, h3, .stat span, .card-name, .reel-day, .loader-text { font-family: Fredoka, 
 .card-no { color: var(--muted); font-size: 12.5px; }
 .card dl { display: grid; grid-template-columns: 90px 1fr; gap: 8px 10px; margin: 16px 0; }
 .card dt { color: var(--muted); font-size: 12.5px; }
-.card dd { margin: 0; }
+.card dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.card dt { padding-top: 1px; }
+.card dd .sub { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; margin-top: 1px; }
+.card dd .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.card dd .acts .go { padding: 4px 10px; text-decoration: none; cursor: pointer; }
 .card dd .nbr { color: var(--accent); cursor: pointer; }
 .card dd .want { color: var(--accent-2); }
 .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
