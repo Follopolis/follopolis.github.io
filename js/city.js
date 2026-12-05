@@ -452,7 +452,7 @@ citizens.forEach((c, i) => {
   const lv = levelOf(c), S = SIZES[lv];
   const x = lot.x + (r() - 0.5) * 0.5, z = lot.z + (r() - 0.5) * 0.5;
   const rot = Math.floor(r() * 4) * Math.PI / 2;
-  c._i = i; c._lv = lv;
+  c._i = i; c._lv = lv; c._rot = rot;
   c._pos = new THREE.Vector3(x, 0, z);
   c._top = S.h + S.rh + 0.6;
   c._wall = pickFrom(WALLS, r);
@@ -578,6 +578,27 @@ homeSigns.forEach(({ c, rot, sx, sz }) => {
   c._homeSign = g;
 });
 document.fonts.load('700 60px Fredoka').then(() => signTextures.forEach(d => d())).catch(() => {});
+
+// a pet outside the door, for citizens who asked for one ("pet": "cat" in data.js)
+citizens.forEach(c => {
+  if (c.pet !== 'cat') return;
+  const S = SIZES[c._lv], g = new THREE.Group(), fur = '#f0a04b', dark = '#c4722c';
+  g.position.copy(c._pos);
+  g.rotation.y = c._rot;
+  const cat = new THREE.Group();
+  cat.position.set(S.w * 0.22 + 0.75, 0, S.d / 2 + 0.55);
+  cat.rotation.y = -0.6;
+  [[-0.17, -0.08], [-0.17, 0.08], [0.17, -0.08], [0.17, 0.08]].forEach(([x, z]) => part(cat, G.box, dark, x, 0, z, 0.08, 0.14, 0.08));
+  part(cat, G.box, fur, 0, 0.12, 0, 0.55, 0.26, 0.28);                       // body
+  part(cat, G.box, fur, 0.33, 0.22, 0, 0.26, 0.24, 0.26);                    // head
+  part(cat, G.box, '#fff6e8', 0.47, 0.25, 0, 0.03, 0.1, 0.14);               // face
+  [-0.08, 0.08].forEach(z => part(cat, G.pyramid, dark, 0.33, 0.46, z, 0.1, 0.14, 0.1));   // ears
+  part(cat, G.box, dark, -0.33, 0.2, 0, 0.07, 0.42, 0.07, { rz: 0.5 });      // tail
+  g.add(cat);
+  g.userData.home = c._i;
+  scene.add(g);
+  c._pet = g;
+});
 
 // ---------- forest around the edge ----------
 {
@@ -1170,7 +1191,7 @@ const recording = window.__city = {
   plots,
   setHouseCount(n) {
     Object.values(H).forEach(m => m.count = Math.min(n, N));
-    citizens.forEach(c => { if (c._homeSign) c._homeSign.visible = c._i < n; });
+    citizens.forEach(c => { if (c._homeSign) c._homeSign.visible = c._i < n; if (c._pet) c._pet.visible = c._i < n; });
     plots.forEach(p => { if (p.owner) p.group.visible = p.owner._i < n; });      // a shop appears with its owner
   },
   setWalkers(on) { pBody.count = pHead.count = on ? walkers.length : 0; },

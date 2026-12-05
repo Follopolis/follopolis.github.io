@@ -1,8 +1,12 @@
 // This file holds the whole city. Update it with admin.html, then replace this file.
 window.CITY_DATA = {
- "day": 3,
+ "day": 4,
  "highlight": null,
  "events": [
+  {
+   "day": 4,
+   "text": "Nine people moved in from YouTube, including a rocket engineer, a YouTuber and a cat 🐈"
+  },
   {
    "day": 3,
    "text": "Shop #2 opened: Temkin Prints, 3D printing and laser engraving 🏪"
@@ -84,6 +88,70 @@ window.CITY_DATA = {
    "business": "Temkin Prints",
    "home": 7,
    "plot": 1
+  },
+  {
+   "name": "jakubradomski2613",
+   "job": "Rocket engineer",
+   "joined": 4,
+   "comments": 1,
+   "home": 8
+  },
+  {
+   "name": "emmawilliams-nq6cu",
+   "job": "Tech shop owner",
+   "joined": 4,
+   "comments": 1,
+   "home": 9
+  },
+  {
+   "name": "c.c.x",
+   "job": "Furniture shop owner",
+   "joined": 4,
+   "comments": 1,
+   "home": 10
+  },
+  {
+   "name": "realgamermr",
+   "job": "YouTuber",
+   "joined": 4,
+   "comments": 1,
+   "home": 11
+  },
+  {
+   "name": "colinskanal7596",
+   "job": "",
+   "joined": 4,
+   "comments": 1,
+   "home": 12
+  },
+  {
+   "name": "microsoft_rider",
+   "job": "Tech shop owner",
+   "joined": 4,
+   "comments": 1,
+   "home": 13
+  },
+  {
+   "name": "katten_166",
+   "job": "Morph seller",
+   "joined": 4,
+   "comments": 1,
+   "home": 14
+  },
+  {
+   "name": "furqanq1",
+   "job": "",
+   "joined": 4,
+   "comments": 1,
+   "home": 15
+  },
+  {
+   "name": "lykepoesje",
+   "job": "",
+   "joined": 4,
+   "comments": 1,
+   "home": 16,
+   "pet": "cat"
   }
  ]
 };
