@@ -5,7 +5,7 @@ window.CITY_DATA = {
  "events": [
   {
    "day": 4,
-   "text": "Ten people moved in from YouTube and Instagram, including a rocket engineer, a YouTuber and a cat 🐈"
+   "text": "Twelve people moved in from YouTube and Instagram, including a rocket engineer, a scientist, a YouTuber and a cat 🐈"
   },
   {
    "day": 3,
@@ -160,6 +160,20 @@ window.CITY_DATA = {
    "joined": 4,
    "comments": 1,
    "home": 17
+  },
+  {
+   "name": "1634-n4m",
+   "job": "",
+   "joined": 4,
+   "comments": 1,
+   "home": 18
+  },
+  {
+   "name": "skidzee",
+   "job": "Scientist",
+   "joined": 4,
+   "comments": 1,
+   "home": 19
   }
  ]
 };
