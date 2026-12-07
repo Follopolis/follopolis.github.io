@@ -1,8 +1,12 @@
 // This file holds the whole city. Update it with admin.html, then replace this file.
 window.CITY_DATA = {
- "day": 4,
+ "day": 5,
  "highlight": null,
  "events": [
+  {
+   "day": 5,
+   "text": "Daily episodes started. Every day one comment gets built, so comment what you are or your business 🏗️"
+  },
   {
    "day": 4,
    "text": "Twelve people moved in from YouTube and Instagram, including a rocket engineer, a scientist, a YouTuber and a cat 🐈"
