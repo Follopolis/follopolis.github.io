@@ -855,7 +855,7 @@ document.querySelectorAll('.handle').forEach(e => e.textContent = '@' + CFG.inst
   const ig = `https://www.instagram.com/${CFG.instagram}/`;
   const yt = CFG.youtube ? `https://www.youtube.com/@${CFG.youtube}` : '';
   const link = (sel, url) => document.querySelectorAll(sel).forEach(a => { if (url) a.href = url; else a.hidden = true; });
-  link('#follow-btn, #welcome-ig, .social.ig', ig);
+  link('#follow-btn, #welcome-ig, #welcome-follow, .social.ig', ig);
   link('#yt-btn, #welcome-yt, .social.yt', yt);
 }
 $('#reel-day').textContent = `Day ${DATA.day}`;
@@ -943,8 +943,10 @@ function renderResults() {
 }
 searchEl.addEventListener('input', () => {
   const s = searchEl.value.trim().toLowerCase().replace(/^@/, '');
-  const score = c => { const i = c.name.toLowerCase().indexOf(s); return i >= 0 ? i : 100 + (c.business || '').toLowerCase().indexOf(s); };
-  results = s ? citizens.filter(c => c.name.toLowerCase().includes(s) || (c.business || '').toLowerCase().includes(s))
+  const has = (v, w) => (v || '').toLowerCase().indexOf(w);
+  // names first, then businesses, then jobs (so "designer" finds every designer in the city)
+  const score = c => { const n = has(c.name, s), b = has(c.business, s); return n >= 0 ? n : b >= 0 ? 100 + b : 200 + has(c.job, s); };
+  results = s ? citizens.filter(c => [c.name, c.business, c.job].some(v => has(v, s) >= 0))
     .sort((a, b) => score(a) - score(b)).slice(0, 8) : [];
   resultIdx = 0;
   renderResults();
@@ -1224,6 +1226,62 @@ setTimeout(() => {
   else showWelcome();
 }, 400);
 
+// ---------- three ways in: business, work, home ----------
+// One set of words for the welcome screen and the Join tab, so they always say the same thing.
+const shopsFree = plots.filter(p => !p.owner).length;
+const PATHS = {
+  business: {
+    icon: 'shop', door: 'I run a business', note: shopsFree ? `Founders and shop owners · ${shopsFree} of ${SHOP_PLOTS} shop spaces left` : 'Founders and shop owners',
+    title: 'Give your business a shop in the city',
+    perks: ['Your business name on a shop sign in the town square', 'A button on your shop that opens your website or Instagram', 'A spot in the Shops directory, so people can search for you'],
+    steps: [['Follow @' + CFG.instagram, 'You get a home in the city first.'],
+      ['Comment your business on any post', 'Your job, the business name and its link, split with | like below.'],
+      ['Your shop opens', 'We reply to your comment when it is up.']],
+    say: 'Founder | Your Business | yourlink.com',
+  },
+  work: {
+    icon: 'work', door: "I'm looking for work", note: 'Freelancers, creators and job seekers',
+    title: 'Put your skills on the map',
+    perks: ['Your job on your citizen card, for everyone who visits', 'A place at the building for your field, like the Tech Hub or the Workshop', 'Easy to find: anyone can search the city for your job'],
+    steps: [['Follow @' + CFG.instagram, 'You get a home in the city first.'],
+      ['Comment your job or skill on any post', 'Be specific: "3D designer" says more than "designer".'],
+      ['You go to work', 'You show up at your building. We reply to your comment when you are in.']],
+    say: '3D designer',
+  },
+  home: {
+    icon: 'home', door: 'I just want a house', note: 'Everyone is welcome',
+    title: 'Get a home and grow it',
+    perks: ['A house with your name over it', 'Levels as you comment: Hut, House, Villa, Mansion', 'A story card of your house to share'],
+    steps: [['Follow @' + CFG.instagram, 'A home is built for you.'],
+      ['Comment any job, real or not', 'Pirate, wizard, astronaut… your citizen goes to work.'],
+      ['Keep commenting', 'Every few comments your house gets bigger.']],
+    say: 'Pirate',
+  },
+};
+const pathBody = k => {
+  const p = PATHS[k];
+  return `<h3 class="path-title">${esc(p.title)}</h3>
+    <ul class="perks">${p.perks.map(x => `<li>${icon('check')}<span>${esc(x)}</span></li>`).join('')}</ul>
+    <ol class="steps">${p.steps.map(([b, t]) => `<li><b>${esc(b)}</b><span>${esc(t)}</span></li>`).join('')}</ol>
+    <div class="say"><small>Comment this</small><code>${esc(p.say)}</code><button class="go" data-copy="${esc(p.say)}">${icon('copy')} Copy</button></div>`;
+};
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copy); toast('Copied. Paste it as a comment on Instagram'); } catch { prompt('Copy this:', b.dataset.copy); }
+});
+// Join tab: pick a path, see what you get and what to comment
+if ($('#join-paths')) {
+  const short = { business: 'Business', work: 'Job seeker', home: 'Resident' };
+  $('#join-paths').innerHTML = Object.keys(PATHS).map(k => `<button data-path="${k}" role="tab">${icon(PATHS[k].icon)}<span>${short[k]}</span></button>`).join('');
+  const pick = k => {
+    $('#join-paths').querySelectorAll('button').forEach(b => { const on = b.dataset.path === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    $('#join-path').innerHTML = pathBody(k);
+  };
+  $('#join-paths').addEventListener('click', e => { const b = e.target.closest('[data-path]'); if (b) pick(b.dataset.path); });
+  pick('business');
+}
+
 // ---------- first-visit welcome ----------
 // Only for real visitors: not inside brand.html's picture frames, not on links with ?c= / ?time= / ?view=.
 function showWelcome() {
@@ -1239,9 +1297,21 @@ function showWelcome() {
     try { localStorage.setItem('fp-welcomed', '1'); } catch {}
     if (then) then();
   };
+  $('#welcome-doors').innerHTML = Object.keys(PATHS).map(k => `<button class="door" data-path="${k}">
+      <span class="door-icon">${icon(PATHS[k].icon)}</span><span class="door-txt"><b>${esc(PATHS[k].door)}</b><small>${esc(PATHS[k].note)}</small></span>${icon('next')}</button>`).join('');
+  const view = k => {
+    $('#welcome-pick').hidden = !!k;
+    $('#welcome-path').hidden = !k;
+    $('.welcome-card').classList.toggle('in-path', !!k);
+    if (k) { $('#welcome-path-body').innerHTML = pathBody(k); $('#welcome-back').focus(); }
+    else $('#welcome-doors').querySelector('.door').focus();
+  };
+  $('#welcome-doors').addEventListener('click', e => { const d = e.target.closest('[data-path]'); if (d) view(d.dataset.path); });
+  $('#welcome-back').onclick = () => view(null);
+  $('#welcome-explore').onclick = () => close();
   $('#welcome-go').onclick = () => close();
   $('#welcome-find').onclick = () => close(() => searchEl.focus());
   w.addEventListener('click', e => { if (e.target === w) close(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !w.hidden) close(); });
-  $('#welcome-go').focus();
+  $('#welcome-doors').querySelector('.door').focus();
 }

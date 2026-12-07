@@ -128,8 +128,6 @@ svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
 .steps li::before { content: counter(step); position: absolute; left: 0; top: -1px; width: 24px; height: 24px; display: grid; place-items: center;
   font: 700 13px var(--display); background: var(--sun); border: 1.5px solid var(--ink); border-radius: 50%; }
 .steps b { font-weight: 800; }
-.steps i { display: block; width: fit-content; max-width: 100%; margin: 6px 0 4px; font-style: normal; font-weight: 700; font-size: 13px;
-  background: var(--paper-2); border: 1.5px dashed rgba(38, 48, 92, .35); padding: 4px 9px; border-radius: 8px; }
 .handle { color: var(--coral-ink); font-weight: 800; }
 .fine { color: var(--muted); font-size: 12px; font-weight: 600; margin: 12px 0 0; }
 
@@ -155,13 +153,6 @@ svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
 .welcome-sub { color: var(--ink-2); font-weight: 600; margin: 8px 0 18px; }
 .welcome-sub b { display: inline-block; color: var(--ink); background: var(--sun); border: 1.5px solid var(--ink); border-radius: 7px;
   font: 700 12px var(--display); letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px 2px; margin-top: 8px; }
-.welcome-steps { list-style: none; margin: 0 0 18px; padding: 0; text-align: left; display: grid; gap: 8px; counter-reset: wstep; }
-.welcome-steps li { counter-increment: wstep; display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--paper-2); }
-.welcome-steps li::before { content: counter(wstep); width: 28px; height: 28px; flex: none; display: grid; place-items: center;
-  font: 700 14px var(--display); background: var(--sun); border: 1.5px solid var(--ink); border-radius: 50%; }
-.welcome-steps li > span { display: none; }
-.welcome-steps b { font-weight: 800; }
-.welcome-steps small { display: block; color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
 .welcome-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .welcome-actions .btn { white-space: nowrap; padding: 10px 8px; }
 .welcome-links { margin-top: 16px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
@@ -169,6 +160,47 @@ svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
 .welcome-links a:hover { color: var(--coral-ink); }
 
 .panel-toggle { display: none; }
+
+/* three ways in: business, work, home (welcome screen and Join tab) */
+.paths-q { margin: 0 0 10px; font: 600 16px var(--display); color: var(--ink); text-align: left; }
+.doors { display: grid; gap: 8px; margin-bottom: 14px; }
+.door { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 13px;
+  background: var(--paper); border: var(--edge); box-shadow: var(--lift-sm); color: var(--ink); transition: transform .08s, box-shadow .08s, background .15s; }
+.door:hover { background: var(--paper-2); }
+.door:active { transform: translateY(2px); box-shadow: none; }
+.door > svg.i { color: var(--ink-2); width: 18px; height: 18px; }
+.door-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 11px; border: 1.5px solid var(--ink); }
+.door[data-path="business"] .door-icon { background: var(--coral); }
+.door[data-path="work"] .door-icon { background: var(--sun); }
+.door[data-path="home"] .door-icon { background: #9fd6a4; }
+.door-icon svg.i { width: 22px; height: 22px; }
+.door-txt { flex: 1; min-width: 0; }
+.door-txt b { display: block; font: 600 16px/1.2 var(--display); }
+.door-txt small { display: block; color: var(--ink-2); font-size: 12.5px; font-weight: 600; margin-top: 1px; }
+.back { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 2px 6px 2px 0; margin: 0 0 6px;
+  color: var(--ink-2); font: 700 13px var(--body); }
+.back:hover { color: var(--ink); }
+.back svg.i { width: 16px; height: 16px; }
+#welcome-path { text-align: left; }
+.welcome-card.in-path .welcome-sub { display: none; }
+.welcome-card.in-path .welcome-logo { width: 52px; height: 52px; margin-bottom: 6px; }
+.welcome-card.in-path h2 { font-size: 22px; margin-bottom: 12px; }
+.path-title { margin: 0 0 10px; font: 600 19px/1.2 var(--display); color: var(--ink); }
+.perks { list-style: none; margin: 0 0 14px; padding: 10px 12px; display: grid; gap: 6px; background: var(--paper-2); border-radius: 12px; }
+.perks li { display: flex; gap: 8px; align-items: flex-start; font-weight: 700; font-size: 13.5px; line-height: 1.35; }
+.perks svg.i { width: 16px; height: 16px; margin-top: 1px; color: var(--leaf); stroke-width: 3; }
+.steps li span { display: block; color: var(--ink-2); font-weight: 600; font-size: 13px; }
+.say { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; margin: 0 0 16px; padding: 10px 12px;
+  border: 1.5px dashed rgba(38, 48, 92, .45); border-radius: 12px; background: var(--paper); }
+.say small { grid-column: 1 / -1; color: var(--muted); font: 800 10.5px var(--body); text-transform: uppercase; letter-spacing: .1em; }
+.say code { font: 700 14px var(--body); color: var(--ink); overflow-wrap: anywhere; }
+.paths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+.paths button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px 7px; border-radius: 11px;
+  border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); font: 700 12px var(--body); }
+.paths button:hover { background: var(--paper-2); }
+.paths button.on { background: var(--ink); color: var(--paper); box-shadow: none; }
+.paths button svg.i { width: 20px; height: 20px; }
+#tab-join .paths-q { margin-top: 10px; }
 
 .highlight { left: 16px; bottom: 16px; padding: 12px 16px; max-width: 300px; }
 .highlight small { color: var(--coral-ink); font: 700 11px var(--display); letter-spacing: .08em; text-transform: uppercase; }
