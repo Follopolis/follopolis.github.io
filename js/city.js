@@ -23,6 +23,7 @@ function rng(seed) {
 const pickFrom = (arr, r) => arr[Math.floor(r() * arr.length)];
 // only plain web links reach the page
 const safeLink = url => (typeof url === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(url) ? url : '');
+const icon = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const LEVELS = ['', 'Hut', 'House', 'Villa', 'Mansion'];
@@ -742,12 +743,12 @@ const bldLabels = Object.values(buildings).map(b => {
   el.className = 'lbl bld';
   el.addEventListener('click', () => showBuilding(b.type.id));
   labelBox.appendChild(el);
-  return { el, pos: b.pos.clone().setY(b.top), long: `${b.type.emoji} ${b.type.label} · ${jobCount[b.type.id]}`, short: b.type.emoji };
+  return { el, pos: b.pos.clone().setY(b.top), long: `${b.type.label} · ${jobCount[b.type.id]}`, short: b.type.emoji };
 });
 const shopLabels = plots.filter(p => p.owner).map(p => {
   const el = document.createElement('div');
   el.className = 'lbl shop' + (p.owner.featured ? ' star' : '');
-  el.textContent = (p.owner.featured ? '⭐ ' : '🏪 ') + p.owner.business;
+  el.textContent = p.owner.business;
   labelBox.appendChild(el);
   return { el, p, pos: new THREE.Vector3(p.x, 4.4, p.z) };
 });
@@ -786,7 +787,7 @@ function updateLabels() {
     if (!c) { el.style.display = 'none'; return; }
     if (el._c !== c) {
       el._c = c;
-      el.innerHTML = esc(c.name) + (c.business && !c._shop ? ` <span class="lbl-biz">· 🏪 ${esc(c.business)}</span>` : '');
+      el.innerHTML = esc(c.name) + (c.business && !c._shop ? ` <span class="lbl-biz">· ${esc(c.business)}</span>` : '');
     }
     placeLabel(el, v.copy(c._pos).setY(c._top));
   });
@@ -862,7 +863,7 @@ $('#reel-name').textContent = `${CFG.name} · ${N.toLocaleString()} citizens`;
 
 // feed
 $('#feed').innerHTML = (DATA.events || []).slice().sort((a, b) => b.day - a.day)
-  .map(e => `<li><span class="chip">Day ${e.day}</span>${esc(e.text)}</li>`).join('') || '<li>Nothing yet. The city is waiting for its first citizens.</li>';
+  .map(e => `<li><span class="chip">Day ${e.day}</span>${esc(e.text.replace(/\s*[\p{Extended_Pictographic}️‍]+\s*$/u, ''))}</li>`).join('') || '<li>Nothing yet. The city is waiting for its first citizens.</li>';
 
 // jobs leaderboard
 {
@@ -870,7 +871,7 @@ $('#feed').innerHTML = (DATA.events || []).slice().sort((a, b) => b.day - a.day)
   const max = rows.length ? rows[0][1] : 1;
   $('#jobs').innerHTML = rows.map(([id, n]) => {
     const t = JOB_TYPES.find(x => x.id === id);
-    return `<li data-b="${id}"><div class="bar-row"><span>${t.emoji} ${t.label}</span><b>${n}</b></div><div class="bar"><i style="width:${n / max * 100}%"></i></div></li>`;
+    return `<li data-b="${id}"><div class="bar-row"><span>${t.label}</span><b>${n}</b></div><div class="bar"><i style="width:${n / max * 100}%"></i></div></li>`;
   }).join('') || '<li>No jobs yet. Comment a job to start one!</li>';
   $('#jobs').addEventListener('click', e => {
     const li = e.target.closest('li[data-b]');
@@ -879,7 +880,7 @@ $('#feed').innerHTML = (DATA.events || []).slice().sort((a, b) => b.day - a.day)
   $('#rare').innerHTML = RARE_JOBS.map(j => {
     const who = citizens.find(c => (c.job || '').toLowerCase().trim() === j);
     const title = j.replace(/\b\w/g, m => m.toUpperCase());
-    return `<li><span>${jobType(j).emoji} ${title}</span>${who ? `<span class="who" data-n="${esc(who.name)}">@${esc(who.name)}</span>` : '<span class="free">Unclaimed!</span>'}</li>`;
+    return `<li><span>${title}</span>${who ? `<span class="who" data-n="${esc(who.name)}">@${esc(who.name)}</span>` : '<span class="free">Unclaimed!</span>'}</li>`;
   }).join('');
   $('#rare').addEventListener('click', e => { const n = e.target.dataset.n; if (n) select(byName.get(n)); });
 }
@@ -891,9 +892,9 @@ $('#feed').innerHTML = (DATA.events || []).slice().sort((a, b) => b.day - a.day)
   $('#shops').innerHTML = shops.map(c => {
     const link = safeLink(c.link), t = jobType(c.job);
     return `<li data-n="${esc(c.name)}" class="${c.featured ? 'star' : ''}">
-      <span class="shop-dot" style="background:${c.featured ? '#ffb547' : avatarColor(c)}">${c.featured ? '⭐' : t ? t.emoji : '🏪'}</span>
+      <span class="shop-dot" style="background:${c.featured ? '#ffc25c' : avatarColor(c)}">${esc((c.business.match(/[a-z0-9]/i) || ['?'])[0].toUpperCase())}</span>
       <span class="shop-txt"><b>${esc(c.business)}</b><small>${c._shop ? `Shop #${c.plot + 1} · ` : ''}@${esc(c.name)}${c.job ? ' · ' + esc(c.job) : ''}</small></span>
-      ${link ? `<a class="shop-go" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">Visit ↗</a>` : ''}
+      ${link ? `<a class="shop-go" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">Visit</a>` : ''}
     </li>`;
   }).join('') || '<li>No shops yet. Add your business to your job comment!</li>';
   const free = plots.filter(p => !p.owner);
@@ -937,7 +938,7 @@ let results = [], resultIdx = 0;
 function renderResults() {
   resultsEl.innerHTML = results.map((c, i) => {
     const t = jobType(c.job);
-    return `<li data-i="${i}" class="${i === resultIdx ? 'on' : ''}"><span>@${esc(c.name)}</span><small>${c.business ? '🏪 ' + esc(c.business) : t ? t.emoji + ' ' + esc(c.job) : 'Looking for work'}</small></li>`;
+    return `<li data-i="${i}" class="${i === resultIdx ? 'on' : ''}"><span>@${esc(c.name)}</span><small>${c.business ? esc(c.business) : t ? esc(c.job) : 'Looking for work'}</small></li>`;
   }).join('') || (searchEl.value.trim() ? '<li><small>No citizen with that name yet. Follow to move in!</small></li>' : '');
 }
 searchEl.addEventListener('input', () => {
@@ -976,7 +977,7 @@ function select(c, place) {
   ringM.visible = true;
   marker.visible = selAt !== c._shop;      // the arrow would cover the shop's sign
   ringM.position.set(selAt.pos.x, 0.18, selAt.pos.z);
-  selLabel.textContent = '@' + c.name + (c.business ? ` · 🏪 ${c.business}` : '');
+  selLabel.textContent = '@' + c.name + (c.business ? ` · ${c.business}` : '');
   selLabel.style.display = '';
   const t = jobType(c.job);
   const days = Math.max(0, DATA.day - (c.joined || DATA.day));
@@ -985,19 +986,19 @@ function select(c, place) {
   $('#card-name').textContent = '@' + c.name;
   $('#card-no').textContent = `Citizen #${(c._i + 1).toLocaleString()}`;
   const sub = t => `<span class="sub">${t}</span>`;
-  $('#card-job').innerHTML = c.business ? `🏪 ${esc(c.job || 'Shop owner')}${sub('Works at their own shop')}`
-    : t ? `${t.emoji} ${esc(c.job)}${sub('Works at the ' + t.label)}` : '<span class="want">Looking for work. Comment a job on any post!</span>';
+  $('#card-job').innerHTML = c.business ? `${esc(c.job || 'Shop owner')}${sub('Works at their own shop')}`
+    : t ? `${esc(c.job)}${sub('Works at the ' + t.label)}` : '<span class="want">Looking for work. Comment a job on any post!</span>';
   document.querySelectorAll('.biz-row').forEach(e => e.hidden = !c.business);
   if (c.business) {
     const link = safeLink(c.link), ig = link.includes('instagram.com');
-    const acts = (link ? `<a class="go" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">${ig ? '📷 Instagram' : '🌐 Website'} ↗</a>` : '') +
-      (c._shop ? `<button class="go" data-go="shop">📍 Shop #${c.plot + 1}</button>` : '');
-    $('#card-biz').innerHTML = `${c.featured ? '⭐ ' : '🏪 '}<span class="biz">${esc(c.business)}</span>` +
+    const acts = (link ? `<a class="go" href="${esc(link)}" target="_blank" rel="noopener nofollow ugc">${ig ? 'Instagram' : 'Website'} ${icon('out')}</a>` : '') +
+      (c._shop ? `<button class="go" data-go="shop">${icon('pin')} Shop #${c.plot + 1}</button>` : '');
+    $('#card-biz').innerHTML = `<span class="biz">${esc(c.business)}</span>` +
       (c._shop ? '' : sub('Sign outside their home')) + (acts ? `<span class="acts">${acts}</span>` : '');
   }
   const next = [2, 5, 10][c._lv - 1], left = next - (c.comments || 0);
-  $('#card-home').innerHTML = LEVELS[c._lv] + (next ? sub(`${left} more comment${left === 1 ? '' : 's'} to upgrade`) : ' 🏆') +
-    (c._shop ? '<span class="acts"><button class="go" data-go="home">🏠 See home</button></span>' : '');
+  $('#card-home').innerHTML = LEVELS[c._lv] + (next ? sub(`${left} more comment${left === 1 ? '' : 's'} to upgrade`) : sub('Top level')) +
+    (c._shop ? `<span class="acts"><button class="go" data-go="home">${icon('home')} See home</button></span>` : '');
   $('#card-joined').textContent = `Day ${c.joined || 1} · ${days === 0 ? 'new today!' : `lived here ${days} day${days === 1 ? '' : 's'}`}`;
   $('#card-nbrs').innerHTML = neighbours(c).map(n => `<span class="nbr" data-n="${esc(n.name)}">@${esc(n.name)}</span>`).join(', ') || '—';
   $('#card').hidden = false;
@@ -1028,7 +1029,7 @@ function showBuilding(id) {
   flyTo(b.pos.clone().setY(2), 38);
   const staff = citizens.filter(c => workType(c) === b.type), shown = staff.slice(0, 12);
   bcard.innerHTML = `<button class="close" aria-label="Close">×</button>
-    <div class="card-name">${b.type.emoji} ${b.type.label}</div>
+    <div class="card-name">${b.type.label}</div>
     <p class="b-about">${b.type.about}</p>
     <div class="b-staff"><small>${staff.length} ${staff.length === 1 ? 'person works' : 'people work'} here</small>
     ${shown.map(c => `<button class="go" data-n="${esc(c.name)}">@${esc(c.name)} · ${esc(c.job)}</button>`).join('')}
@@ -1105,10 +1106,10 @@ $('#btn-story').addEventListener('click', async () => {
 });
 
 // controls
-const timeLabels = { auto: '🌗', day: '☀️', night: '🌙' };
+const timeLabels = { auto: icon('auto'), day: icon('sun'), night: icon('moon') };
 $('#btn-time').addEventListener('click', () => {
   timeMode = { auto: 'day', day: 'night', night: 'auto' }[timeMode];
-  $('#btn-time').textContent = timeLabels[timeMode];
+  $('#btn-time').innerHTML = timeLabels[timeMode];
   toast({ auto: 'Time follows your clock', day: 'Daytime', night: 'Night time' }[timeMode]);
 });
 $('#btn-names').addEventListener('click', e => { showNames = !showNames; e.currentTarget.classList.toggle('on', showNames); frame = 0; });
