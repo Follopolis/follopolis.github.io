@@ -60,7 +60,7 @@ python -m http.server 8080
 - Instagram and YouTube buttons sit next to the city name. Both handles live in `js/config.js`.
 - Sharing the link on WhatsApp, Instagram DMs or X shows a branded preview card.
 - **The town square is only for shops.** It has 24 plots around the fountain. People add a business in their job comment: `username: Baker | Luna's Bakes | @lunasbakes`. They get a shop with their name on the sign, next free plot first. When all 24 are taken, new shops get a named sign at home. Featured shops (set in `admin.html`) get a gold sign.
-- **Workplaces** stand on the outer edge of the square. A building appears when someone has that kind of job (see `js/jobs.js`). Tap one to see who works there. People with a business work at their own shop instead.
+- **Workplaces** stand on the outer edge of the square. A building appears when someone has that kind of job (see `js/jobs.js`). The workplaces that exist share the ring evenly, so they never bunch up (they move a little when a new kind opens), with one tree in each gap. Tap one to see who works there. People with a business work at their own shop instead.
 - Homes are outside the square. Each person's home and plot numbers are saved in `js/data.js`, so nobody moves when others join or leave.
 - Search a username or business name to fly to their house. A link like `?c=username` opens straight to them.
 - Click any house to see who lives there.

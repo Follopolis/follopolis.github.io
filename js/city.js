@@ -155,6 +155,15 @@ scene.add(meadow);
   scene.add(ring);
 }
 
+// ---------- which workplaces stand, and where ----------
+// a building appears when someone works there. People with a business work at their own shop instead.
+const workType = c => (c.business ? null : jobType(c.job));
+const jobCount = {};
+for (const c of citizens) { const t = workType(c); if (t) jobCount[t.id] = (jobCount[t.id] || 0) + 1; }
+// the workplaces that exist share the ring evenly, in the order of JOB_TYPES, so they never bunch up
+const activeTypes = JOB_TYPES.filter(t => jobCount[t.id]);
+const jobAngle = id => activeTypes.findIndex(t => t.id === id) / Math.max(activeTypes.length, 1) * Math.PI * 2 + 0.2;
+
 // fountain at the centre
 {
   const f = new THREE.Group();
@@ -175,8 +184,12 @@ scene.add(meadow);
     scene.add(lamp);
   }
   // round trees inside the plaza
-  for (let i = 0; i < 8; i++) {
-    const a = (i + 0.5) / 8 * Math.PI * 2, t = new THREE.Group();
+  // one tree in each gap between workplaces, so trees never stand in front of a building
+  const treeAngles = activeTypes.length >= 3
+    ? activeTypes.map(t => jobAngle(t.id) + Math.PI / activeTypes.length)
+    : [...Array(8)].map((_, i) => (i + 0.5) / 8 * Math.PI * 2);
+  for (const a of treeAngles) {
+    const t = new THREE.Group();
     part(t, G.cyl, '#7a5638', 0, 0, 0, 0.35, 1.4, 0.35);
     part(t, G.ball, '#4f9a45', 0, 2.2, 0, 2.4, 2.2, 2.4);
     t.position.set(Math.cos(a) * 22, 0, Math.sin(a) * 22);
@@ -185,10 +198,6 @@ scene.add(meadow);
 }
 
 // ---------- job buildings ----------
-// a building appears when someone works there. People with a business work at their own shop instead.
-const workType = c => (c.business ? null : jobType(c.job));
-const jobCount = {};
-for (const c of citizens) { const t = workType(c); if (t) jobCount[t.id] = (jobCount[t.id] || 0) + 1; }
 
 function roofHouse(g, wall, roof, w, h, d, x = 0, z = 0) {
   part(g, G.box, wall, x, 0, z, w, h, d);
@@ -474,7 +483,7 @@ const BUILDERS = {
     for (let i = 0; i < 8; i++) {
       const m = new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
       const l = new THREE.Mesh(laserGeo, m);
-      l.scale.set(1, 40, 1);
+      l.scale.set(1, 22, 1);
       const pv = new THREE.Group();
       pv.position.set(0, 6.9, 1);
       pv.add(l);
@@ -535,7 +544,7 @@ const BUILDERS = {
         const fan = (i - 3.5) / 3.5;
         pv.rotation.z = fan * (0.7 + Math.sin(t * 1.7) * 0.5);
         pv.rotation.x = 0.5 + Math.sin(t * 2.3 + i * 0.4) * 0.35;
-        m.opacity = (0.25 + night * 0.45) * (0.6 + b * 0.4);
+        m.opacity = (0.08 + night * 0.55) * (0.6 + b * 0.4);
         m.color.set(cols[(i + Math.floor(t)) % cols.length]);
       });
       disco.rotation.y = t * 1.5;
@@ -894,7 +903,7 @@ const buildPick = [];   // building parts that can be clicked
 const buildings = {};   // type id -> { pos, label }
 JOB_TYPES.forEach((type, i) => {
   if (!jobCount[type.id]) return;
-  const a = i / JOB_TYPES.length * Math.PI * 2 + 0.2;
+  const a = jobAngle(type.id);
   const g = new THREE.Group();
   BUILDERS[type.id](g, type);
   g.position.set(Math.cos(a) * JOB_R, 0, Math.sin(a) * JOB_R);
@@ -1715,7 +1724,7 @@ function loop() {
 
 // brand/reel.html drives the city frame by frame through this to record smooth videos
 const recording = window.__city = {
-  manual: false, time: 0, camera, controls, renderer, citizens, walkers: walkers.length,
+  manual: false, time: 0, camera, controls, renderer, citizens, buildings, walkers: walkers.length,
   frame(dt) { this.time += dt; tick(dt, this.time); },
   plots,
   setHouseCount(n) {
