@@ -1087,21 +1087,59 @@ citizens.forEach(c => {
   c._pet = g;
 });
 
-// a party at home, for citizens who asked for one ("party": true in data.js): lights, a disco ball, dancing guests, music
+// a party at home, for citizens who asked for one ("party": true in data.js). Built to be seen from anywhere in the city:
+// balloons, a big disco ball, sweeping light beams and small fireworks above the roof, plus lights and dancing guests at the door
+const partyDot = (() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(cv);
+})();
 citizens.forEach(c => {
   if (!c.party) return;
   const S = SIZES[c._lv], g = new THREE.Group(), cols = ['#ff4fa3', '#4fd1ff', '#ffd34f', '#7cff6b', '#b46bff'];
+  const top = S.h + S.rh;
   g.position.copy(c._pos);
   g.rotation.y = c._rot;
+  // string lights along the front
   const bulbs = [];
   for (let i = 0; i < 9; i++) {
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: cols[i % 5], emissiveIntensity: 1.6 });
     part(g, G.ball, '#fff', -S.w * 0.55 + i * S.w * 1.1 / 8, S.h - 0.05 - Math.sin(i / 8 * Math.PI) * 0.25, S.d / 2 + 0.12, 0.17, 0.17, 0.17, { mat: m });
     bulbs.push(m);
   }
-  part(g, G.box, '#888', S.w * 0.2, S.h + S.rh - 0.1, 0, 0.04, 0.5, 0.04);
-  const disco = part(g, new THREE.IcosahedronGeometry(0.5, 1), '#ddd', S.w * 0.2, S.h + S.rh + 0.65, 0, 0.7, 0.7, 0.7,
-    { mat: new THREE.MeshStandardMaterial({ color: '#e8e8f0', metalness: 0.9, roughness: 0.2, flatShading: true, emissive: '#8a8aa0', emissiveIntensity: 0.4 }) });
+  // a big disco ball hanging over the roof
+  part(g, G.box, '#888', 0, top + 0.6, 0, 0.04, 1.2, 0.04);
+  const disco = part(g, new THREE.IcosahedronGeometry(0.5, 1), '#ddd', 0, top + 1.55, 0, 1.5, 1.5, 1.5,
+    { mat: new THREE.MeshStandardMaterial({ color: '#e8e8f0', metalness: 0.9, roughness: 0.2, flatShading: true, emissive: '#9a9ab8', emissiveIntensity: 0.5 }) });
+  // balloon bunches tied to the four corners of the roof
+  const balloons = [];
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], k) => {
+    for (let j = 0; j < 3; j++) {
+      const b = new THREE.Group(), h = 1.3 + j * 0.35;
+      part(b, G.box, '#eee', 0, h / 2, 0, 0.02, h, 0.02);
+      part(b, G.ball, cols[(k + j * 2) % 5], 0, h + 0.25, 0, 0.42, 0.52, 0.42,
+        { mat: new THREE.MeshStandardMaterial({ color: cols[(k + j * 2) % 5], roughness: 0.3, emissive: cols[(k + j * 2) % 5], emissiveIntensity: 0.25 }) });
+      b.position.set(sx * S.w * 0.45 + (j - 1) * 0.18, S.h, sz * S.d * 0.45);
+      b.rotation.z = (j - 1) * 0.25;
+      b.children.forEach(m => m.castShadow = false);
+      g.add(b);
+      balloons.push({ b, ph: k * 1.7 + j });
+    }
+  });
+  // light beams sweeping the sky
+  const beams = [];
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.MeshBasicMaterial({ color: cols[i * 2], transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false });
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.9, 14, 16, 1, true).translate(0, 7, 0), m);
+    const holder = new THREE.Group();
+    holder.position.set((i - 1) * 0.9, top + 0.1, 0);
+    holder.add(beam);
+    g.add(holder);
+    beams.push({ holder, m, ph: i * 2.1 });
+  }
+  // dancing guests at the front door
   const r = rng(hash(c.name) + 5), guests = [];
   for (let i = 0; i < 4; i++) {
     const p = new THREE.Group(), shirt = PEOPLE[(i * 3 + 1) % PEOPLE.length];
@@ -1112,25 +1150,44 @@ citizens.forEach(c => {
     g.add(p);
     guests.push({ p, ph: r() });
   }
-  const notes = [];
-  for (let i = 0; i < 2; i++) {
-    const n = new THREE.Group(), nm = new THREE.MeshStandardMaterial({ color: '#fff', emissive: cols[i * 2], emissiveIntensity: 1.4 });
-    part(n, G.ball, '#fff', 0, 0, 0, 0.26, 0.2, 0.18, { mat: nm });
-    part(n, G.box, '#fff', 0.1, 0, 0, 0.05, 0.45, 0.05, { mat: nm });
-    n.children.forEach(m => m.castShadow = false);
-    g.add(n);
-    notes.push({ n, off: i * 1.6 });
+  // small fireworks above the house, one every couple of seconds
+  const SH = 3, SP = 45, pos = new Float32Array(SH * SP * 3), colA = new Float32Array(SH * SP * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colA, 3));
+  const fw = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.55, map: partyDot, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  fw.frustumCulled = false;
+  g.add(fw);
+  const dirs = [], fc = new THREE.Color();
+  for (let k = 0; k < SH * SP; k++) {
+    const u = r() * 2 - 1, th = r() * Math.PI * 2, rr = Math.sqrt(1 - u * u);
+    dirs.push([rr * Math.cos(th), u, rr * Math.sin(th)]);
   }
-  animations.push(t => {
-    const b = Math.pow(1 - ((t * 2) % 1), 3);
+  const shells = Array.from({ length: SH }, (_, k) => ({ off: k * 0.9, x: 0, z: 0, n: -1 }));
+  animations.push((t, dt, night) => {
     bulbs.forEach((m, i) => m.emissive.set(cols[(i + Math.floor(t * 3)) % 5]));
     disco.rotation.y = t * 1.5;
-    guests.forEach(({ p, ph }) => { p.position.y = Math.abs(Math.sin((t * 2 + ph) * Math.PI)) * 0.25; p.rotation.y = Math.sin(t * 2 + ph * 6) * 0.6; });
-    notes.forEach(o => {
-      const life = ((t + o.off) % 3.2) / 3.2;
-      o.n.position.set(-0.4 + o.off * 0.4 + Math.sin(t * 2 + o.off) * 0.2, S.h + S.rh + 0.3 + life * 2.2, S.d / 2);
-      o.n.scale.setScalar(Math.sin(life * Math.PI) * (0.9 + b * 0.2));
+    balloons.forEach(({ b, ph }) => { b.rotation.x = Math.sin(t * 1.3 + ph) * 0.12; b.position.y = S.h + Math.sin(t * 1.7 + ph) * 0.08; });
+    beams.forEach(({ holder, m, ph }) => {
+      holder.rotation.z = Math.sin(t * 0.9 + ph) * 0.55;
+      holder.rotation.x = Math.cos(t * 0.7 + ph) * 0.35;
+      m.opacity = 0.1 + night * 0.3;
     });
+    guests.forEach(({ p, ph }) => { p.position.y = Math.abs(Math.sin((t * 2 + ph) * Math.PI)) * 0.25; p.rotation.y = Math.sin(t * 2 + ph * 6) * 0.6; });
+    shells.forEach((sh, k) => {
+      const cyc = (t + sh.off) / 2.7, n = Math.floor(cyc), f = cyc - n;
+      if (n !== sh.n) { sh.n = n; sh.x = Math.sin(n * 12.9898 + k) * 1.2; sh.z = Math.cos(n * 78.233 + k) * 1.2; sh.c = cols[(n + k) % 5]; }
+      fc.set(sh.c);
+      const rise = Math.min(f / 0.3, 1), burst = Math.max(0, (f - 0.3) / 0.7), cy = top + 1 + rise * 4;
+      for (let i = 0; i < SP; i++) {
+        const j = (k * SP + i) * 3, d = dirs[k * SP + i];
+        if (f < 0.3) { pos[j] = sh.x; pos[j + 1] = cy; pos[j + 2] = sh.z; const v = i === 0 ? 1 : 0; colA[j] = fc.r * v; colA[j + 1] = fc.g * v; colA[j + 2] = fc.b * v; continue; }
+        const rad = Math.sqrt(burst) * 2.2, fade = 1 - burst;
+        pos[j] = sh.x + d[0] * rad; pos[j + 1] = cy + d[1] * rad - burst * burst * 0.8; pos[j + 2] = sh.z + d[2] * rad;
+        colA[j] = fc.r * fade; colA[j + 1] = fc.g * fade; colA[j + 2] = fc.b * fade;
+      }
+    });
+    geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
   });
   g.userData.home = c._i;
   scene.add(g);
@@ -1474,7 +1531,7 @@ let results = [], resultIdx = 0;
 function renderResults() {
   resultsEl.innerHTML = results.map((c, i) => {
     const t = jobType(c.job);
-    return `<li data-i="${i}" class="${i === resultIdx ? 'on' : ''}"><span>@${esc(c.name)}</span><small>${c.business ? esc(c.business) : t ? esc(c.job) : 'Looking for work'}</small></li>`;
+    return `<li data-i="${i}" class="${i === resultIdx ? 'on' : ''}"><span>@${esc(c.name)}</span><small>${c.business ? esc(c.business) : t ? esc(c.job) : c.party ? 'Party host' : 'Looking for work'}</small></li>`;
   }).join('') || (searchEl.value.trim() ? '<li><small>No citizen with that name yet. Follow to move in!</small></li>' : '');
 }
 searchEl.addEventListener('input', () => {
@@ -1525,7 +1582,7 @@ function select(c, place) {
   $('#card-no').textContent = `Citizen #${(c._i + 1).toLocaleString()}`;
   const sub = t => `<span class="sub">${t}</span>`;
   $('#card-job').innerHTML = c.business ? `${esc(c.job || 'Shop owner')}${sub('Works at their own shop')}`
-    : t ? `${esc(c.job)}${sub('Works at the ' + t.label)}` : '<span class="want">Looking for work. Comment a job on any post!</span>';
+    : t ? `${esc(c.job)}${sub('Works at the ' + t.label)}` : c.party ? `Party host${sub('Throws a party at home every day. Everyone is invited')}` : '<span class="want">Looking for work. Comment a job on any post!</span>';
   document.querySelectorAll('.biz-row').forEach(e => e.hidden = !c.business);
   if (c.business) {
     const link = safeLink(c.link), ig = link.includes('instagram.com');
@@ -1622,7 +1679,7 @@ $('#btn-story').addEventListener('click', async () => {
   x.fillStyle = '#b4b0c4'; x.font = '500 38px Inter'; x.fillText(`Citizen #${(c._i + 1).toLocaleString()}`, W / 2, 1258);
   const t = jobType(c.job);
   const rows = [
-    ['Job', c.business ? `🏪 ${c.job || 'Shop owner'}` : t ? `${t.emoji} ${c.job}` : '😴 Looking for work'],
+    ['Job', c.business ? `🏪 ${c.job || 'Shop owner'}` : t ? `${t.emoji} ${c.job}` : c.party ? '🎉 Party host' : '😴 Looking for work'],
     ...(c.business ? [['Business', `🏪 ${c.business}${c._shop ? ` · Shop #${c.plot + 1}` : ''}`]] : []),
     ['Home', `🏠 ${LEVELS[c._lv]}`],
     ['Moved in', `📅 Day ${c.joined || 1}`],
