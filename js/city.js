@@ -726,6 +726,7 @@ const BUILDERS = {
     tank.add(turret);
     tank.position.set(0, 0.1, 4.6);
     g.add(tank);
+    g.userData.jet = solo.pivot; g.userData.tank = tank;     // for the video tool (brand/promo.js)
 
     // the army: a squad marching up and down, and two guards saluting by the runway
     const soldier = (gun) => {
@@ -767,6 +768,7 @@ const BUILDERS = {
       p.add(presArm);
       p.position.set(3.4, 0.45, -2.5);
       g.add(p);
+      g.userData.president = p;
       part(g, G.cyl, '#d8dde3', 4.6, 0, -2.6, 0.1, 3.4, 0.1);
       part(g, G.ball, '#ffd34f', 4.6, 3.45, -2.6, 0.18, 0.18, 0.18);
       flag = new THREE.Group();
@@ -854,7 +856,7 @@ JOB_TYPES.forEach((type, i) => {
   scene.add(g);
   const door = new THREE.Vector3(Math.cos(a) * (JOB_R - 4.5), 0, Math.sin(a) * (JOB_R - 4.5));
   g.traverse(m => { if (m.isMesh) { m.userData.building = type.id; buildPick.push(m); } });
-  buildings[type.id] = { pos: g.position.clone(), door, type, top: (type.id === 'tower' ? 15 : type.id === 'dragon' ? 9 : 8) * s };
+  buildings[type.id] = { pos: g.position.clone(), group: g, door, type, top: (type.id === 'tower' ? 15 : type.id === 'dragon' ? 9 : 8) * s };
 });
 
 // ---------- citizen houses (instanced so thousands stay fast) ----------
@@ -1131,8 +1133,8 @@ citizens.forEach(c => {
   // light beams sweeping the sky
   const beams = [];
   for (let i = 0; i < 3; i++) {
-    const m = new THREE.MeshBasicMaterial({ color: cols[i * 2], transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false });
-    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.9, 14, 16, 1, true).translate(0, 7, 0), m);
+    const m = new THREE.MeshBasicMaterial({ color: ['#fff3c4', '#ffd34f', '#8fd8ff'][i], transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false });
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(1.1, 14, 16, 1, true).rotateX(Math.PI).translate(0, 7, 0), m);   // narrow at the roof, wide in the sky
     const holder = new THREE.Group();
     holder.position.set((i - 1) * 0.9, top + 0.1, 0);
     holder.add(beam);
@@ -1171,7 +1173,7 @@ citizens.forEach(c => {
     beams.forEach(({ holder, m, ph }) => {
       holder.rotation.z = Math.sin(t * 0.9 + ph) * 0.55;
       holder.rotation.x = Math.cos(t * 0.7 + ph) * 0.35;
-      m.opacity = 0.1 + night * 0.3;
+      m.opacity = 0.06 + night * 0.16;
     });
     guests.forEach(({ p, ph }) => { p.position.y = Math.abs(Math.sin((t * 2 + ph) * Math.PI)) * 0.25; p.rotation.y = Math.sin(t * 2 + ph * 6) * 0.6; });
     shells.forEach((sh, k) => {
