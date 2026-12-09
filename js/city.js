@@ -1063,8 +1063,23 @@ const shopAt = [];
 citizens.forEach(c => { if (c.business && c.plot != null) shopAt[c.plot] = c; });
 const plots = [];         // { n, x, z, owner, group }
 const shopPick = [];      // things in the square that can be clicked
+// where shop #n stands: each new shop takes the free space farthest from the others,
+// so the first few are spread around the fountain instead of sitting in a row (shop numbers never change)
+const SEAT = (() => {
+  const seats = [0], dist = (a, b) => { const d = Math.abs(a - b) % SHOP_PLOTS; return Math.min(d, SHOP_PLOTS - d); };
+  while (seats.length < SHOP_PLOTS) {
+    let best = -1, bestD = -1;
+    for (let k = 0; k < SHOP_PLOTS; k++) {
+      if (seats.includes(k)) continue;
+      const d = Math.min(...seats.map(x => dist(x, k)));
+      if (d > bestD) { bestD = d; best = k; }
+    }
+    seats.push(best);
+  }
+  return seats;
+})();
 for (let n = 0; n < SHOP_PLOTS; n++) {
-  const a = -Math.PI / 2 + (n + 0.5) / SHOP_PLOTS * Math.PI * 2, c = shopAt[n];
+  const a = -Math.PI / 2 + (SEAT[n] + 0.5) / SHOP_PLOTS * Math.PI * 2, c = shopAt[n];
   const g = new THREE.Group();
   g.position.set(Math.cos(a) * SHOP_R, 0.1, Math.sin(a) * SHOP_R);
   g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));      // the front faces the fountain
