@@ -119,7 +119,9 @@ svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
 .shop-go { color: var(--ink); text-decoration: none; font-weight: 800; font-size: 12px; white-space: nowrap; padding: 3px 8px; border: 1.5px solid var(--ink); border-radius: 8px; }
 .shop-go:hover { background: var(--ink); color: var(--paper); }
 .lbl .lbl-biz { color: var(--coral-ink); }
-#rare li { display: flex; justify-content: space-between; padding: 7px 0; font-size: 13.5px; font-weight: 700; border-bottom: 1.5px dashed var(--rule); }
+#rare li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; font-size: 13.5px; font-weight: 700; border-bottom: 1.5px dashed var(--rule); cursor: pointer; }
+#rare li .role { min-width: 0; line-height: 1.35; }
+#rare li .who { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #rare li:last-child { border: 0; }
 #rare li .free { color: var(--coral-ink); font-weight: 800; }
 #rare li .who { color: var(--ink); text-decoration: underline; text-decoration-color: var(--coral); text-underline-offset: 3px; cursor: pointer; }

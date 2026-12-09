@@ -1470,12 +1470,14 @@ $('#feed').innerHTML = (DATA.events || []).slice().sort((a, b) => b.day - a.day)
     const li = e.target.closest('li[data-b]');
     if (li) showBuilding(li.dataset.b);
   });
-  $('#rare').innerHTML = RARE_JOBS.map(j => {
-    const who = citizens.find(c => (c.job || '').toLowerCase().trim() === j);
-    const title = j.replace(/\b\w/g, m => m.toUpperCase());
-    return `<li><span>${title}</span>${who ? `<span class="who" data-n="${esc(who.name)}">@${esc(who.name)}</span>` : '<span class="free">Unclaimed!</span>'}</li>`;
-  }).join('');
-  $('#rare').addEventListener('click', e => { const n = e.target.dataset.n; if (n) select(byName.get(n)); });
+  // the real jobs people have in the city, newest citizens first
+  const roles = citizens.filter(c => (c.job || '').trim() || c.party)
+    .sort((a, b) => (b.joined || 0) - (a.joined || 0) || (b.comments || 0) - (a.comments || 0));
+  $('#rare').innerHTML = roles.map(c => {
+    const job = (c.job || '').trim() || 'Party host';
+    return `<li data-n="${esc(c.name)}"><span class="role">${esc(job.replace(/^\w/, m => m.toUpperCase()))}</span><span class="who">@${esc(c.name)}</span></li>`;
+  }).join('') || '<li>No jobs yet. Comment a job to get one!</li>';
+  $('#rare').addEventListener('click', e => { const n = e.target.closest('li[data-n]')?.dataset.n; if (n) { closePanelOnPhone(); select(byName.get(n)); } });
 }
 
 // shops directory: featured first, then the most active
