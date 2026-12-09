@@ -748,6 +748,33 @@ const BUILDERS = {
       p.position.set(x, 0.1, 3.1);
       return { p, arm };
     });
+
+    // the President of the base, if someone has that job: a podium with a sign, a flag, and a wave for everyone
+    const president = citizens.find(c => workType(c)?.id === 'airbase' && /president/i.test(c.job));
+    let presArm = null, flag = null;
+    if (president) {
+      part(g, G.box, '#26305c', 3.4, 0, -2.4, 1.3, 0.45, 1.1);
+      part(g, G.box, '#8a5a3a', 3.4, 0.45, -1.95, 0.6, 0.5, 0.3);
+      board(g, signTexture(['PRESIDENT'], '#26305c', '#fff8ee'), 3.4, 0.5, -1.78, 1.1, 0.34, '#ffd34f');
+      const p = new THREE.Group();
+      part(p, G.cyl, '#1c2747', 0, 0, 0, 0.4, 0.7, 0.4);
+      part(p, G.box, '#e03a3a', 0, 0.35, 0.2, 0.08, 0.3, 0.04);
+      part(p, G.ball, '#f2c9a0', 0, 0.88, 0, 0.36, 0.36, 0.36);
+      part(p, G.ball, '#2a1a10', 0, 0.98, -0.04, 0.38, 0.2, 0.38);
+      presArm = new THREE.Group();
+      part(presArm, G.box, '#1c2747', 0, 0, 0, 0.09, 0.46, 0.09);
+      presArm.position.set(0.22, 0.6, 0);
+      p.add(presArm);
+      p.position.set(3.4, 0.45, -2.5);
+      g.add(p);
+      part(g, G.cyl, '#d8dde3', 4.6, 0, -2.6, 0.1, 3.4, 0.1);
+      part(g, G.ball, '#ffd34f', 4.6, 3.45, -2.6, 0.18, 0.18, 0.18);
+      flag = new THREE.Group();
+      part(flag, G.box, '#ff6f91', 0.55, 0, 0, 1.1, 0.65, 0.04);
+      part(flag, G.box, '#ffffff', 0.55, 0.22, 0.01, 1.1, 0.12, 0.04);
+      flag.position.set(4.6, 2.6, -2.6);
+      g.add(flag);
+    }
     animations.push((t, dt, night) => {
       // runway jet
       const p = (t % 50) / 50, f = p < 0.06 ? 0 : (p - 0.06) / 0.94, u = f * 0.5 + f * f * (3 - 2 * f) * 0.5;
@@ -791,6 +818,8 @@ const BUILDERS = {
         p.rotation.y = 0;
         arm.rotation.z = Math.sin(t * 1.5 + i) > 0 ? 2.6 : 0.15;
       });
+      if (presArm) presArm.rotation.z = 2.4 + Math.sin(t * 6) * 0.4;
+      if (flag) { flag.rotation.y = Math.sin(t * 2.2) * 0.3; flag.rotation.x = Math.sin(t * 3.1) * 0.05; }
       // puffs
       puffs.forEach((q, i) => {
         if (q.life > q.max) { if (q.life < 50) { q.life = 99; puffMesh.setMatrixAt(i, NONE); } return; }
@@ -1056,6 +1085,56 @@ citizens.forEach(c => {
   g.userData.home = c._i;
   scene.add(g);
   c._pet = g;
+});
+
+// a party at home, for citizens who asked for one ("party": true in data.js): lights, a disco ball, dancing guests, music
+citizens.forEach(c => {
+  if (!c.party) return;
+  const S = SIZES[c._lv], g = new THREE.Group(), cols = ['#ff4fa3', '#4fd1ff', '#ffd34f', '#7cff6b', '#b46bff'];
+  g.position.copy(c._pos);
+  g.rotation.y = c._rot;
+  const bulbs = [];
+  for (let i = 0; i < 9; i++) {
+    const m = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: cols[i % 5], emissiveIntensity: 1.6 });
+    part(g, G.ball, '#fff', -S.w * 0.55 + i * S.w * 1.1 / 8, S.h - 0.05 - Math.sin(i / 8 * Math.PI) * 0.25, S.d / 2 + 0.12, 0.17, 0.17, 0.17, { mat: m });
+    bulbs.push(m);
+  }
+  part(g, G.box, '#888', S.w * 0.2, S.h + S.rh - 0.1, 0, 0.04, 0.5, 0.04);
+  const disco = part(g, new THREE.IcosahedronGeometry(0.5, 1), '#ddd', S.w * 0.2, S.h + S.rh + 0.65, 0, 0.7, 0.7, 0.7,
+    { mat: new THREE.MeshStandardMaterial({ color: '#e8e8f0', metalness: 0.9, roughness: 0.2, flatShading: true, emissive: '#8a8aa0', emissiveIntensity: 0.4 }) });
+  const r = rng(hash(c.name) + 5), guests = [];
+  for (let i = 0; i < 4; i++) {
+    const p = new THREE.Group(), shirt = PEOPLE[(i * 3 + 1) % PEOPLE.length];
+    part(p, G.cyl, shirt, 0, 0, 0, 0.36, 0.55, 0.36);
+    part(p, G.ball, ['#f2c9a0', '#c98c5a', '#8a5a3a', '#f7dcc0'][i], 0, 0.72, 0, 0.32, 0.32, 0.32);
+    if (i % 2 === 0) for (const sd of [-1, 1]) part(p, G.box, shirt, sd * 0.19, 0.5, 0, 0.07, 0.45, 0.07, { rz: -sd * 0.4 });
+    p.position.set(-1.05 + i * 0.7, 0, S.d / 2 + 0.75 + (r() - 0.5) * 0.2);
+    g.add(p);
+    guests.push({ p, ph: r() });
+  }
+  const notes = [];
+  for (let i = 0; i < 2; i++) {
+    const n = new THREE.Group(), nm = new THREE.MeshStandardMaterial({ color: '#fff', emissive: cols[i * 2], emissiveIntensity: 1.4 });
+    part(n, G.ball, '#fff', 0, 0, 0, 0.26, 0.2, 0.18, { mat: nm });
+    part(n, G.box, '#fff', 0.1, 0, 0, 0.05, 0.45, 0.05, { mat: nm });
+    n.children.forEach(m => m.castShadow = false);
+    g.add(n);
+    notes.push({ n, off: i * 1.6 });
+  }
+  animations.push(t => {
+    const b = Math.pow(1 - ((t * 2) % 1), 3);
+    bulbs.forEach((m, i) => m.emissive.set(cols[(i + Math.floor(t * 3)) % 5]));
+    disco.rotation.y = t * 1.5;
+    guests.forEach(({ p, ph }) => { p.position.y = Math.abs(Math.sin((t * 2 + ph) * Math.PI)) * 0.25; p.rotation.y = Math.sin(t * 2 + ph * 6) * 0.6; });
+    notes.forEach(o => {
+      const life = ((t + o.off) % 3.2) / 3.2;
+      o.n.position.set(-0.4 + o.off * 0.4 + Math.sin(t * 2 + o.off) * 0.2, S.h + S.rh + 0.3 + life * 2.2, S.d / 2);
+      o.n.scale.setScalar(Math.sin(life * Math.PI) * (0.9 + b * 0.2));
+    });
+  });
+  g.userData.home = c._i;
+  scene.add(g);
+  c._party = g;
 });
 
 // ---------- forest around the edge ----------
@@ -1656,7 +1735,7 @@ const recording = window.__city = {
   plots,
   setHouseCount(n) {
     Object.values(H).forEach(m => m.count = Math.min(n, N));
-    citizens.forEach(c => { if (c._homeSign) c._homeSign.visible = c._i < n; if (c._pet) c._pet.visible = c._i < n; });
+    citizens.forEach(c => { if (c._homeSign) c._homeSign.visible = c._i < n; if (c._pet) c._pet.visible = c._i < n; if (c._party) c._party.visible = c._i < n; });
     plots.forEach(p => { if (p.owner) p.group.visible = p.owner._i < n; });      // a shop appears with its owner
   },
   setWalkers(on) { pBody.count = pHead.count = on ? walkers.length : 0; },

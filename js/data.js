@@ -5,6 +5,10 @@ window.CITY_DATA = {
  "events": [
   {
    "day": 6,
+   "text": "From Instagram: a mansion that throws a party every day for everyone 🎉, and the Air Base got a President"
+  },
+  {
+   "day": 6,
    "text": "An Air Base opened with a fighter jet and a Tiger II tank ✈️ Plus a weather station with a doppler radar, a space agency with a rocket on the roof, a phone shop and a new mansion"
   },
   {
@@ -163,13 +167,6 @@ window.CITY_DATA = {
    "pet": "cat"
   },
   {
-   "name": "rg_communication_1",
-   "job": "Mobile shop owner",
-   "joined": 4,
-   "comments": 1,
-   "home": 17
-  },
-  {
    "name": "1634-n4m",
    "job": "",
    "joined": 4,
@@ -242,6 +239,22 @@ window.CITY_DATA = {
    "joined": 6,
    "comments": 1,
    "home": 26
+  },
+  {
+   "name": "zink_addicted101",
+   "job": "",
+   "joined": 6,
+   "comments": 1,
+   "level": 4,
+   "party": true,
+   "home": 27
+  },
+  {
+   "name": "unemployed.ceo_",
+   "job": "Military Base President",
+   "joined": 6,
+   "comments": 2,
+   "home": 28
   }
  ]
 };
