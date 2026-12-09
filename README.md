@@ -66,6 +66,8 @@ python -m http.server 8080
 - Click any house to see who lives there.
 - **Story card** button saves a 1080×1920 image for Instagram stories.
 - Houses level up with comments: Hut → House (2) → Villa (5) → Mansion (10).
+- Extras in `js/data.js`: `"level": 4` gives a house that size straight away (a gift), `"pet": "cat"` puts a cat by the door, and `"look": "radar"` or `"look": "rocket"` adds a doppler radar dome or a little rocket to a shop's roof.
+- The Air Base (fighter pilots, tank crews, soldiers) has a fighter jet that takes off every 50 seconds and a Tiger II tank whose turret looks around.
 - Rare jobs: King, Queen, Wizard, Dragon tamer, Mayor. Only one person can have each.
 - Day and night follow the viewer's clock (🌗 button to switch).
 - 🎥 Reel mode: hides everything, shows a 9:16 frame and slowly spins the camera for screen recording. Press **R** or **Esc**.

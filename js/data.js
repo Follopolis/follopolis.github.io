@@ -1,8 +1,12 @@
 // This file holds the whole city. Update it with admin.html, then replace this file.
 window.CITY_DATA = {
- "day": 5,
+ "day": 6,
  "highlight": null,
  "events": [
+  {
+   "day": 6,
+   "text": "An Air Base opened with a fighter jet and a Tiger II tank ✈️ Plus a weather station with a doppler radar, a space agency with a rocket on the roof, a phone shop and a new mansion"
+  },
   {
    "day": 5,
    "text": "Daily episodes started. Every day one comment gets built, so comment what you are or your business 🏗️"
@@ -178,6 +182,66 @@ window.CITY_DATA = {
    "joined": 4,
    "comments": 1,
    "home": 19
+  },
+  {
+   "name": "pilotsoftheinternet",
+   "job": "Fighter pilot",
+   "joined": 6,
+   "comments": 2,
+   "home": 20
+  },
+  {
+   "name": "wars301",
+   "job": "Tank commander",
+   "joined": 6,
+   "comments": 1,
+   "home": 21
+  },
+  {
+   "name": "koubruq",
+   "job": "Broadcast meteorologist",
+   "joined": 6,
+   "comments": 2,
+   "business": "Severe Weather Channel",
+   "link": "https://www.youtube.com/@koubruq",
+   "look": "radar",
+   "home": 22,
+   "plot": 2
+  },
+  {
+   "name": "auroraisthegoat",
+   "job": "Phone shop owner",
+   "joined": 6,
+   "comments": 1,
+   "business": "Aurora Phones",
+   "link": "https://www.youtube.com/@Auroraisthegoat",
+   "home": 23,
+   "plot": 3
+  },
+  {
+   "name": "adhiraiyanagrawal",
+   "job": "Space agency founder",
+   "joined": 6,
+   "comments": 1,
+   "business": "Starsong Space Agency",
+   "look": "rocket",
+   "home": 24,
+   "plot": 4
+  },
+  {
+   "name": "maha_m2k-b2x",
+   "job": "",
+   "joined": 6,
+   "comments": 1,
+   "level": 4,
+   "home": 25
+  },
+  {
+   "name": "idontlikebots",
+   "job": "",
+   "joined": 6,
+   "comments": 1,
+   "home": 26
   }
  ]
 };

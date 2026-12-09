@@ -17,6 +17,7 @@ window.JOB_TYPES = [
   { id: "stage",      label: "Music Stage",    emoji: "🎸", about: "Musicians, artists and creators.", words: ["music", "singer", "dj", "guitar", "rapper", "artist", "dancer", "actor", "painter", "streamer", "gamer", "youtuber", "influencer"] },
   { id: "townhall",   label: "Town Hall",      emoji: "🏛️", about: "The Mayor runs the city from here.", words: ["mayor", "council"] },
   { id: "tech",       label: "Tech Hub",       emoji: "💻", about: "Developers, AI engineers, designers and founders.", words: ["=ai", "=it", "=ux", "=ui", "engineer", "develop", "program", "coder", "coding", "software", "hacker", "data", "tech", "design", "robot", "inventor", "founder", "startup", "entrepreneur", "=ceo", "=cto", "web", "product"] },
+  { id: "airbase",    label: "Air Base",       emoji: "✈️", about: "Fighter pilots, tank crews and soldiers.", words: ["pilot", "jet", "tank", "soldier", "army", "military", "airforce", "aviat", "sniper", "commando"] },
   { id: "workshop",   label: "Workshop",       emoji: "🔨", about: "Every job that has no building of its own yet.", words: [] },
 ];
 

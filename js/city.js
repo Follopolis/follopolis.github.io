@@ -27,7 +27,8 @@ const icon = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const LEVELS = ['', 'Hut', 'House', 'Villa', 'Mansion'];
-const levelOf = c => { const n = c.comments || 0; return n >= 10 ? 4 : n >= 5 ? 3 : n >= 2 ? 2 : 1; };
+// "level": 1-4 in data.js gives a house that size straight away (a gift); otherwise comments decide
+const levelOf = c => { if (c.level >= 1 && c.level <= 4) return Math.floor(c.level); const n = c.comments || 0; return n >= 10 ? 4 : n >= 5 ? 3 : n >= 2 ? 2 : 1; };
 const WALLS = ['#f4e9d8', '#fbf6ee', '#f6d7b8', '#cfe3ea', '#d9e6c8', '#f3cfd3', '#e9dcc0', '#d8d0ea'];
 const ROOFS = ['#c4553a', '#8a4b3a', '#4d6a8f', '#3f6b4f', '#a8373c', '#6b4a7a', '#b8763c', '#5b5f6b'];
 const PEOPLE = ['#ff6f91', '#ffb547', '#4fc1e9', '#8cd17d', '#b48ef0', '#f2f2f2', '#ff8a5b', '#5bd1b5'];
@@ -386,6 +387,60 @@ const BUILDERS = {
     const ping = part(g, G.ball, '#f00', -1.8, 7.5, -1, 0.4, 0.4, 0.4, { mat: glow('#ff6f91', '#ff3d77') });
     animations.push(t => { ping.scale.setScalar(0.35 + Math.abs(Math.sin(t * 2)) * 0.2); });
   },
+  airbase(g) {
+    // tarmac with a centre line
+    part(g, G.box, '#6d7179', 0, 0.1, 1.2, 9.2, 0.06, 3.4);
+    for (let i = 0; i < 5; i++) part(g, G.box, '#f2efe8', -3.6 + i * 1.8, 0.16, 1.2, 0.8, 0.02, 0.14);
+    // hangar, control tower
+    roofHouse(g, '#9aa08e', '#5e6752', 3.2, 2, 2.2, -2.2, -2.1);
+    part(g, G.box, '#3b4038', -2.2, 0, -0.98, 2.2, 1.6, 0.06);
+    part(g, G.cyl, '#d8dde3', 2.6, 0, -2.1, 1, 3.6, 1);
+    part(g, G.box, '#fff', 2.6, 3.6, -2.1, 1.5, 0.8, 1.5, { mat: glow('#7fd4f5', '#5fe0ff') });
+    part(g, G.box, '#4a4a55', 2.6, 4.4, -2.1, 1.7, 0.18, 1.7);
+    const beacon = part(g, G.ball, '#f00', 2.6, 4.65, -2.1, 0.4, 0.4, 0.4, { mat: glow('#ff4040', '#ff0000') });
+    // the fighter jet: nose points along +x, down the tarmac
+    const jet = new THREE.Group(), grey = '#8d99a8', dark = '#5f6b7a';
+    part(jet, G.box, grey, 0, 0.35, 0, 3.2, 0.5, 0.55);                                   // body
+    part(jet, G.cone, grey, 1.6, 0.6, 0, 0.5, 1.1, 0.5, { rz: -Math.PI / 2 });            // nose
+    part(jet, G.ball, '#4fc1e9', 0.7, 0.8, 0, 0.9, 0.35, 0.4, { mat: mat('#4fc1e9', { roughness: 0.2 }) });   // cockpit
+    part(jet, G.box, dark, -0.3, 0.5, 0, 1.3, 0.06, 2.8);                                 // wings
+    part(jet, G.box, dark, -1.35, 0.55, 0, 0.6, 0.05, 1.3);                               // tail wings
+    part(jet, G.box, dark, -1.35, 0.85, 0, 0.7, 0.9, 0.06);                               // tail fin
+    for (const z of [-1.35, 1.35]) part(jet, G.ball, '#fff', -0.3, 0.53, z, 0.14, 0.14, 0.14, { mat: glow('#ff6f91', '#ff3d3d') });
+    for (const [x, z] of [[1, 0], [-0.6, -0.4], [-0.6, 0.4]]) part(jet, G.box, '#333', x, 0, z, 0.1, 0.35, 0.1);
+    const fire = part(jet, G.cone, '#ffb547', -1.6, 0.6, 0, 0.4, 0.9, 0.4, { mat: glow('#ffb547', '#ff7a00'), rz: Math.PI / 2 });
+    jet.position.set(0.2, 0.16, 1.2);
+    jet.scale.setScalar(1.35);
+    g.add(jet);
+    // the tank (Tiger II): hull, tracks, a turret that looks around
+    const tank = new THREE.Group(), sand = '#b8a46a';
+    for (const x of [-0.85, 0.85]) part(tank, G.box, '#3a3a3a', x, 0, 0, 0.4, 0.55, 2.6);
+    part(tank, G.box, sand, 0, 0.3, 0, 1.6, 0.55, 2.5);
+    part(tank, G.box, '#6f7a4a', -0.3, 0.85, -0.6, 0.6, 0.02, 0.9, { ry: 0.5 });           // camouflage
+    part(tank, G.box, '#7a5a3a', 0.35, 0.85, 0.7, 0.5, 0.02, 0.7, { ry: -0.4 });
+    const turret = new THREE.Group();
+    part(turret, G.box, sand, 0, 0, -0.15, 1.15, 0.5, 1.5);
+    part(turret, G.cyl, sand, 0, 0.25, 0.55, 0.15, 2.2, 0.15, { rx: Math.PI / 2 });         // long gun
+    part(turret, G.box, '#3a3a3a', 0, 0.17, 2.75, 0.24, 0.16, 0.28);                       // muzzle
+    turret.position.y = 0.85;
+    tank.add(turret);
+    tank.position.set(-3.4, 0.16, 1.2);
+    tank.rotation.y = -0.5;
+    g.add(tank);
+    // the jet takes off down the tarmac every 50 seconds and comes back
+    animations.push(t => {
+      const p = (t % 50) / 50, run = p > 0.8 ? Math.pow((p - 0.8) / 0.2, 2) * 90 : 0;
+      jet.position.x = 0.2 + run;
+      jet.position.y = 0.16 + Math.max(0, run - 6) * 0.35;
+      jet.rotation.z = run > 6 ? 0.3 : 0;
+      jet.visible = run < 85;
+      fire.visible = p > 0.78;
+      fire.material.emissiveIntensity = 2;
+      fire.scale.y = 0.9 + Math.sin(t * 30) * 0.2;
+      turret.rotation.y = Math.sin(t * 0.4) * 0.7;
+      beacon.material.emissiveIntensity = Math.sin(t * 3) > 0.6 ? 2 : 0.1;
+    });
+  },
   workshop(g) {
     roofHouse(g, '#a07a55', '#5b4636', 4.6, 3, 3.6);
     part(g, G.box, '#5b4636', 0, 0, 1.82, 1.6, 2, 0.05);
@@ -530,6 +585,32 @@ function board(group, tex, x, y, z, w, h, frame) {
   });
   return planes;
 }
+// extras on a shop's roof, set with "look" in data.js
+function shopLook(g, look) {
+  if (look === 'radar') {               // a weather station: doppler radar dome on a mast
+    part(g, G.cyl, '#d8dde3', 0.9, 2.3, -1.2, 0.3, 1.9, 0.3);
+    part(g, G.cyl, '#b9c0c9', 0.9, 4.1, -1.2, 0.9, 0.15, 0.9);
+    part(g, G.ball, '#f4f6f8', 0.9, 4.55, -1.2, 1.4, 1.4, 1.4, { mat: mat('#f4f6f8', { flatShading: true, roughness: 0.5 }) });
+    const lamp = part(g, G.ball, '#f00', 0.9, 5.25, -1.2, 0.2, 0.2, 0.2, { mat: glow('#ff4040', '#ff0000') });
+    animations.push(t => { lamp.material.emissiveIntensity = Math.sin(t * 3) > 0.5 ? 2 : 0.1; });
+  } else if (look === 'rocket') {       // a space agency: a little rocket on the roof that hops every 30 seconds
+    const r = new THREE.Group();
+    part(r, G.cyl, '#f2f2f2', 0, 0, 0, 0.6, 1.8, 0.6);
+    part(r, G.cone, '#3f5f8f', 0, 1.8, 0, 0.6, 0.8, 0.6);
+    part(r, G.ball, '#ffd36b', 0, 1.25, 0.28, 0.25, 0.25, 0.12, { mat: glow('#ffd36b', '#ffc400') });
+    for (let i = 0; i < 3; i++) part(r, G.box, '#3f5f8f', Math.cos(i * 2.09) * 0.35, 0, Math.sin(i * 2.09) * 0.35, 0.06, 0.6, 0.35, { ry: -i * 2.09 });
+    const flame = part(r, G.cone, '#ffb547', 0, 0, 0, 0.4, 0.6, 0.4, { mat: glow('#ffb547', '#ff7a00'), rx: Math.PI });
+    r.position.set(-0.9, 2.3, -1.2);
+    r.scale.setScalar(1.5);
+    g.add(r);
+    animations.push(t => {
+      const p = (t % 30) / 30, hop = p > 0.9 ? Math.sin((p - 0.9) / 0.1 * Math.PI) * 3 : 0;
+      r.position.y = 2.3 + hop;
+      flame.visible = hop > 0.05;
+      flame.material.emissiveIntensity = 2;
+    });
+  }
+}
 const shopAt = [];
 citizens.forEach(c => { if (c.business && c.plot != null) shopAt[c.plot] = c; });
 const plots = [];         // { n, x, z, owner, group }
@@ -551,6 +632,7 @@ for (let n = 0; n < SHOP_PLOTS; n++) {
     part(g, G.box, '#5a3a2a', -1.1, 2.5, -0.1, 0.12, 0.5, 0.12);
     part(g, G.box, '#5a3a2a', 1.1, 2.5, -0.1, 0.12, 0.5, 0.12);
     board(g, signTexture([c.business], c.featured ? '#ffb547' : '#26305c', c.featured ? '#2a1a10' : '#fff8ee'), 0, 2.85, -0.1, 3.5, 1.1, tint);
+    shopLook(g, c.look);
   } else {
     part(g, G.box, '#7a5638', 0, 0, 0, 0.14, 0.9, 0.14);
     board(g, signTexture(['YOUR SHOP', 'HERE'], '#fff8ee', '#c2185b'), 0, 0.85, 0, 1.9, 0.6, '#7a5638');
@@ -559,7 +641,7 @@ for (let n = 0; n < SHOP_PLOTS; n++) {
   const plot = { n, x: g.position.x, z: g.position.z, owner: c || null, group: g };
   g.traverse(m => { if (m.isMesh) { m.userData.plot = plot; shopPick.push(m); } });
   plots.push(plot);
-  if (c) c._shop = { pos: new THREE.Vector3(g.position.x, 0, g.position.z), top: 4.4, plot, angle: a };
+  if (c) c._shop = { pos: new THREE.Vector3(g.position.x, 0, g.position.z), top: c.look ? 5.6 : 4.4, plot, angle: a };
 }
 // when the center is full, a shop's name goes on the sign outside its owner's home
 homeSigns.forEach(({ c, rot, sx, sz }) => {
