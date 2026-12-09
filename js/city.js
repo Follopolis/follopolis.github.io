@@ -97,6 +97,7 @@ function part(group, geo, color, x, y, z, sx, sy, sz, opt = {}) {
   return m;
 }
 const animations = [];   // functions called every frame with (time, dt, night)
+const signTextures = [];  // sign drawings, redrawn once the font loads
 
 // ---------- layout ----------
 // from the middle out: fountain, shops (SHOP_R), job buildings (JOB_R), edge of the square (PLAZA_R), homes
@@ -344,17 +345,143 @@ const BUILDERS = {
     });
   },
   stage(g) {
-    part(g, G.box, '#3b3346', 0, 0, 0, 7, 1, 4);
-    part(g, G.box, '#251f2e', 0, 1, -1.8, 7, 4, 0.4);
-    part(g, G.box, '#251f2e', 0, 5, -0.4, 7.4, 0.3, 3.4);
-    for (const x of [-3, 3]) part(g, G.box, '#111', x, 1, 0.6, 1, 1.6, 1);
-    const lights = [];
-    for (let i = 0; i < 5; i++) lights.push(part(g, G.ball, '#fff', -2.4 + i * 1.2, 4.7, 1, 0.5, 0.5, 0.5, { mat: glow('#ffffff', '#ffffff') }));
+    const beat = t => Math.pow(1 - ((t * 2) % 1), 3);          // 120 bpm, 1 on the beat and fading
+    // deck with a glowing front edge and steps
+    part(g, G.box, '#3b3346', 0, 0, -0.6, 8.4, 1, 4.4);
+    part(g, G.box, '#fff', 0, 0.94, 1.6, 8.4, 0.08, 0.08, { mat: glow('#ffd34f', '#ffc400') });
+    for (let k = 0; k < 3; k++) part(g, G.box, '#2c2636', 0, 0, 1.6 + 0.3 + k * 0.3, 2, 0.75 - k * 0.25, 0.3);
+
+    // silver truss: two towers and a beam across the top
+    const steel = '#b9c0cc';
+    for (const x of [-4, 4]) {
+      for (const [dx, dz] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) part(g, G.box, steel, x + dx, 1, 1 + dz, 0.07, 5.6, 0.07);
+      for (let y = 1.6; y < 6.6; y += 0.8) part(g, G.box, steel, x, y, 1, 0.55, 0.05, 0.55);
+    }
+    for (const dz of [-0.25, 0.25]) for (const dy of [0, 0.5]) part(g, G.box, steel, 0, 6.3 + dy, 1 + dz, 8.6, 0.07, 0.07);
+    for (let x = -3.6; x <= 3.6; x += 0.6) part(g, G.box, steel, x, 6.3, 1, 0.05, 0.5, 0.05, { rz: 0.7 });
+
+    // LED screen: an equalizer and who works here
+    const names = citizens.filter(c => workType(c)?.id === 'stage').map(c => '@' + c.name);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+    const ctx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    part(g, G.box, '#15121c', 0, 1, -2.7, 7, 4.6, 0.3);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 3.3), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    screen.position.set(0, 3.55, -2.53);
+    g.add(screen);
     const cols = ['#ff4fa3', '#4fd1ff', '#ffd34f', '#7cff6b', '#b46bff'];
-    animations.push(t => lights.forEach((l, i) => {
-      l.material.emissive.set(cols[(i + Math.floor(t * 2)) % cols.length]);
-      l.material.emissiveIntensity = 1.6;
-    }));
+    let drawT = 0;
+    const drawScreen = t => {
+      const b = beat(t);
+      ctx.fillStyle = '#0d0a14'; ctx.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 32; i++) {
+        const h = (0.25 + 0.5 * Math.abs(Math.sin(t * (1.3 + i * 0.37) + i)) + b * 0.35 * Math.abs(Math.sin(i * 1.7))) * 150;
+        ctx.fillStyle = cols[(i + Math.floor(t * 2)) % cols.length];
+        for (let y = 0; y < h; y += 9) ctx.fillRect(8 + i * 15.6, 248 - y - 7, 12, 7);
+      }
+      const slot = Math.floor(t / 4) % (names.length + 1);
+      const line = slot === 0 ? 'FOLLOPOLIS LIVE' : 'ON STAGE ' + names[slot - 1];
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      let size = 52;
+      do { ctx.font = `700 ${size}px Fredoka, Inter, sans-serif`; size -= 2; } while (size > 20 && ctx.measureText(line).width > 480);
+      ctx.fillStyle = 'rgba(13,10,20,0.75)'; ctx.fillRect(0, 22, 512, size + 26);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(line, 256, 36 + size / 2, 490);
+      tex.needsUpdate = true;
+    };
+
+    // speaker stacks that pump on the beat
+    const woofers = [];
+    for (const x of [-3.2, 3.2]) for (let k = 0; k < 2; k++) {
+      part(g, G.box, '#1a1a1f', x, 1 + k * 1.1, 0.4, 1.1, 1.05, 0.9);
+      woofers.push(part(g, G.cyl, '#3a3a44', x, 1.5 + k * 1.1, 0.85, 0.7, 0.08, 0.7, { rx: Math.PI / 2 }));
+    }
+
+    // the band: drums, keyboard and a singer with a guitar
+    part(g, G.cyl, '#ff4fa3', -1.6, 1.45, -1.4, 0.9, 0.5, 0.9, { rx: Math.PI / 2 });
+    part(g, G.cyl, '#eeeeee', -1.6, 1.45, -0.89, 0.8, 0.02, 0.8, { rx: Math.PI / 2 });
+    for (const [x, z] of [[-2.2, -1.1], [-1, -1.1]]) part(g, G.cyl, '#ffffff', x, 1.75, z, 0.45, 0.25, 0.45);
+    const cymbal = part(g, G.cyl, '#e8c25a', -2.4, 2.4, -1.5, 0.7, 0.03, 0.7, { mat: mat('#e8c25a', { metalness: 0.6, roughness: 0.3 }) });
+    part(g, G.box, '#555', -2.4, 1, -1.5, 0.05, 1.4, 0.05);
+    part(g, G.box, '#555', 1.7, 1, -1.2, 0.08, 0.8, 0.08);
+    part(g, G.box, '#1e1e24', 1.7, 1.8, -1.2, 1.3, 0.12, 0.45);
+    part(g, G.box, '#ffffff', 1.7, 1.92, -1.1, 1.2, 0.02, 0.2);
+    const singer = new THREE.Group();
+    part(singer, G.cyl, '#ff6f91', 0, 0, 0, 0.45, 0.85, 0.45);
+    part(singer, G.ball, '#f2c9a0', 0, 1.05, 0, 0.42, 0.42, 0.42);
+    part(singer, G.ball, '#2a1a10', 0, 1.15, -0.05, 0.44, 0.3, 0.44);
+    part(singer, G.box, '#c97a3a', 0.05, 0.45, 0.28, 0.55, 0.22, 0.08, { rz: 0.5 });
+    part(singer, G.box, '#5a3a2a', 0.45, 0.7, 0.28, 0.6, 0.06, 0.05, { rz: 0.5 });
+    singer.position.set(0, 1, 0.6);
+    g.add(singer);
+    part(g, G.box, '#555', 0, 1, 1.15, 0.04, 1.2, 0.04);
+    part(g, G.ball, '#222', 0, 2.2, 1.15, 0.12, 0.12, 0.12);
+
+    // moving heads on the truss with light beams that sweep over the crowd
+    const beamGeo = new THREE.ConeGeometry(1, 1, 20, 1, true).translate(0, -0.5, 0);
+    const beams = [];
+    [-3, -1, 1, 3].forEach((x, i) => {
+      part(g, G.box, '#222', x, 5.95, 1, 0.4, 0.35, 0.4);
+      const m = new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: 0.15, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const b = new THREE.Mesh(beamGeo, m);
+      b.scale.set(1.1, 6.5, 1.1);
+      const pv = new THREE.Group();
+      pv.position.set(x, 5.95, 1);
+      pv.add(b);
+      g.add(pv);
+      beams.push({ pv, m, i });
+    });
+
+    // the crowd, dancing
+    const crowd = [], r = rng(99);
+    for (let i = 0; i < 16; i++) {
+      const p = new THREE.Group(), x = -3.4 + (i % 8) * 0.95 + (r() - 0.5) * 0.3, z = 3.2 + Math.floor(i / 8) * 1 + (r() - 0.5) * 0.3;
+      part(p, G.cyl, PEOPLE[i % PEOPLE.length], 0, 0, 0, 0.42, 0.7, 0.42);
+      part(p, G.ball, ['#f2c9a0', '#c98c5a', '#8a5a3a', '#f7dcc0'][i % 4], 0, 0.9, 0, 0.38, 0.38, 0.38);
+      const arms = i % 3 === 0;
+      if (arms) for (const s of [-1, 1]) part(p, G.box, PEOPLE[i % PEOPLE.length], s * 0.22, 0.6, 0, 0.09, 0.6, 0.09, { rz: -s * 0.35 });
+      p.position.set(x, 0.1, z);
+      p.rotation.y = Math.PI + (r() - 0.5) * 0.6;        // facing the stage
+      g.add(p);
+      crowd.push({ p, ph: r() * 2, arms });
+    }
+
+    // music notes floating up from the stage
+    const notes = [];
+    for (let i = 0; i < 5; i++) {
+      const n = new THREE.Group(), nm = glow(cols[i], cols[i]);
+      part(n, G.ball, '#fff', 0, 0, 0, 0.42, 0.34, 0.3, { mat: nm });
+      part(n, G.box, '#fff', 0.17, 0, 0, 0.07, 0.75, 0.07, { mat: nm });
+      part(n, G.box, '#fff', 0.3, 0.68, 0, 0.3, 0.09, 0.07, { mat: nm, rz: -0.4 });
+      n.children.forEach(m => m.castShadow = false);
+      g.add(n);
+      notes.push({ n, nm, off: i * 1.3, x: -2.5 + i * 1.25 });
+    }
+
+    animations.push((t, dt, night) => {
+      const b = beat(t);
+      drawT += dt;
+      if (drawT > 0.07) { drawT = 0; drawScreen(t); }
+      woofers.forEach(w => w.scale.set(0.7 + b * 0.12, 0.08, 0.7 + b * 0.12));
+      cymbal.rotation.z = Math.sin(t * 12.5) * 0.08 * b;
+      singer.position.y = 1 + Math.abs(Math.sin(t * Math.PI * 2)) * 0.12;
+      singer.rotation.y = Math.sin(t * 1.3) * 0.4;
+      beams.forEach(({ pv, m, i }) => {
+        pv.rotation.x = -(0.45 + Math.sin(t * 0.9 + i) * 0.3);
+        pv.rotation.z = Math.sin(t * 0.7 + i * 1.7) * 0.5;
+        m.color.set(cols[(i + Math.floor(t / 2)) % cols.length]);
+        m.opacity = (0.06 + night * 0.2) * (0.75 + b * 0.25);
+      });
+      crowd.forEach(({ p, ph, arms }) => {
+        p.position.y = 0.1 + Math.abs(Math.sin((t * 2 + ph) * Math.PI)) * (arms ? 0.35 : 0.18);
+      });
+      notes.forEach(o => {
+        const life = ((t + o.off) % 6.5) / 6.5;
+        o.n.position.set(o.x + Math.sin(t * 1.5 + o.off) * 0.4, 2.4 + life * 6, 0.5 + life * 1.5);
+        o.n.scale.setScalar(Math.sin(life * Math.PI) * 1.1);
+        o.n.rotation.y = Math.sin(t + o.off) * 0.5;
+        o.nm.emissiveIntensity = 0.6 + night * 1.4;
+      });
+    });
   },
   townhall(g) {
     part(g, G.box, '#e9e2d2', 0, 0, 0, 7, 0.5, 4.6);
@@ -388,57 +515,168 @@ const BUILDERS = {
     animations.push(t => { ping.scale.setScalar(0.35 + Math.abs(Math.sin(t * 2)) * 0.2); });
   },
   airbase(g) {
-    // tarmac with a centre line
-    part(g, G.box, '#6d7179', 0, 0.1, 1.2, 9.2, 0.06, 3.4);
-    for (let i = 0; i < 5; i++) part(g, G.box, '#f2efe8', -3.6 + i * 1.8, 0.16, 1.2, 0.8, 0.02, 0.14);
-    // hangar, control tower
-    roofHouse(g, '#9aa08e', '#5e6752', 3.2, 2, 2.2, -2.2, -2.1);
-    part(g, G.box, '#3b4038', -2.2, 0, -0.98, 2.2, 1.6, 0.06);
-    part(g, G.cyl, '#d8dde3', 2.6, 0, -2.1, 1, 3.6, 1);
-    part(g, G.box, '#fff', 2.6, 3.6, -2.1, 1.5, 0.8, 1.5, { mat: glow('#7fd4f5', '#5fe0ff') });
-    part(g, G.box, '#4a4a55', 2.6, 4.4, -2.1, 1.7, 0.18, 1.7);
-    const beacon = part(g, G.ball, '#f00', 2.6, 4.65, -2.1, 0.4, 0.4, 0.4, { mat: glow('#ff4040', '#ff0000') });
-    // the fighter jet: nose points along +x, down the tarmac
-    const jet = new THREE.Group(), grey = '#8d99a8', dark = '#5f6b7a';
-    part(jet, G.box, grey, 0, 0.35, 0, 3.2, 0.5, 0.55);                                   // body
-    part(jet, G.cone, grey, 1.6, 0.6, 0, 0.5, 1.1, 0.5, { rz: -Math.PI / 2 });            // nose
-    part(jet, G.ball, '#4fc1e9', 0.7, 0.8, 0, 0.9, 0.35, 0.4, { mat: mat('#4fc1e9', { roughness: 0.2 }) });   // cockpit
-    part(jet, G.box, dark, -0.3, 0.5, 0, 1.3, 0.06, 2.8);                                 // wings
-    part(jet, G.box, dark, -1.35, 0.55, 0, 0.6, 0.05, 1.3);                               // tail wings
-    part(jet, G.box, dark, -1.35, 0.85, 0, 0.7, 0.9, 0.06);                               // tail fin
-    for (const z of [-1.35, 1.35]) part(jet, G.ball, '#fff', -0.3, 0.53, z, 0.14, 0.14, 0.14, { mat: glow('#ff6f91', '#ff3d3d') });
-    for (const [x, z] of [[1, 0], [-0.6, -0.4], [-0.6, 0.4]]) part(jet, G.box, '#333', x, 0, z, 0.1, 0.35, 0.1);
-    const fire = part(jet, G.cone, '#ffb547', -1.6, 0.6, 0, 0.4, 0.9, 0.4, { mat: glow('#ffb547', '#ff7a00'), rz: Math.PI / 2 });
-    jet.position.set(0.2, 0.16, 1.2);
+    // runway: dark strip, centre dashes, white stripes at both ends, edge lights that glow at night
+    part(g, G.box, '#5c6068', 0, 0.1, 1.2, 9.6, 0.06, 3.6);
+    for (let i = 0; i < 5; i++) part(g, G.box, '#f2efe8', -3.2 + i * 1.6, 0.16, 1.2, 0.8, 0.02, 0.14);
+    for (const x of [-4.4, 4.4]) for (let k = 0; k < 5; k++) part(g, G.box, '#f2efe8', x, 0.16, 0.2 + k * 0.5, 0.5, 0.02, 0.22);
+    const edge = glow('#fff3c4', '#ffd36b');
+    for (let i = 0; i < 10; i++) for (const z of [-0.55, 2.95]) part(g, G.ball, '#fff', -4.5 + i, 0.18, z, 0.16, 0.16, 0.16, { mat: edge });
+
+    // arched hangar with a sign over the door
+    const arch = new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
+    part(g, arch, '#8b9483', -2.4, 0, -2.2, 1.8, 1.9, 2.8);
+    for (const z of [-3.2, -2.2, -1.2]) part(g, arch, '#6f7867', -2.4, 0, z, 1.84, 1.94, 0.12);
+    part(g, G.box, '#23271f', -2.4, 0, -0.79, 2.3, 1.25, 0.04);
+    part(g, G.box, '#fff', -2.4, 1.05, -0.77, 2.1, 0.12, 0.04, { mat: glow('#ffe8b0', '#ffd27a') });
+    board(g, signTexture(['AIR BASE'], '#26305c', '#fff8ee'), -2.4, 1.45, -0.72, 2.2, 0.62, '#ff6f91');
+
+    // control tower with a spinning radar and a blinking beacon
+    part(g, G.cyl, '#e7ebf0', 2.7, 0, -2.2, 1, 3.4, 1);
+    part(g, G.cyl, '#ff6f91', 2.7, 2.2, -2.2, 1.04, 0.3, 1.04);
+    part(g, G.box, '#fff', 2.7, 3.4, -2.2, 1.6, 0.8, 1.6, { mat: glow('#7fd4f5', '#5fe0ff') });
+    part(g, G.box, '#3a3f4a', 2.7, 4.2, -2.2, 1.8, 0.16, 1.8);
+    const radar = new THREE.Group();
+    part(radar, G.box, '#c9ced6', 0, 0, 0, 0.1, 0.5, 0.1);
+    part(radar, G.box, '#e7ebf0', 0, 0.5, 0, 1.3, 0.42, 0.08, { rx: 0.25 });
+    radar.position.set(2.7, 4.36, -2.2);
+    g.add(radar);
+    const beacon = part(g, G.ball, '#f00', 3.4, 4.36, -1.5, 0.28, 0.28, 0.28, { mat: glow('#ff4040', '#ff0000') });
+
+    // windsock
+    part(g, G.cyl, '#d8dde3', 4.5, 0, -1.2, 0.08, 1.9, 0.08);
+    const sock = new THREE.Group();
+    part(sock, G.cone, '#ff8a3d', 0, 0, 0, 0.42, 1.2, 0.42, { rz: Math.PI / 2 });
+    part(sock, G.cyl, '#ffffff', -0.35, 0, 0, 0.36, 0.22, 0.36, { rz: Math.PI / 2 });
+    sock.position.set(4.5, 1.8, -1.2);
+    g.add(sock);
+
+    // the fighter jet. pivot faces where it's going, bank rolls it in turns, model's nose points along +z
+    const pivot = new THREE.Group(), bank = new THREE.Group(), jet = new THREE.Group();
+    const grey = '#9aa6b5', dark = '#5f6b7a', pink = '#ff6f91';
+    part(jet, G.box, grey, 0, 0.38, 0, 3, 0.45, 0.5);                                       // body
+    part(jet, G.cone, grey, 1.5, 0.6, 0, 0.5, 1.2, 0.5, { rz: -Math.PI / 2 });              // nose
+    part(jet, G.ball, '#4fc1e9', 0.75, 0.86, 0, 1, 0.36, 0.36, { mat: mat('#4fc1e9', { roughness: 0.15, metalness: 0.3 }) });
+    for (const z of [-0.33, 0.33]) part(jet, G.box, dark, 0.3, 0.42, z, 0.9, 0.34, 0.18);  // air intakes
+    for (const s of [-1, 1]) {
+      part(jet, G.box, dark, -0.35, 0.55, s * 0.85, 1.7, 0.05, 1.3, { ry: s * 0.45 });      // swept wings
+      part(jet, G.box, dark, -0.55, 0.55, s * 0.4, 1.6, 0.05, 0.6);
+      part(jet, G.box, grey, -1.3, 0.75, s * 0.22, 0.7, 0.8, 0.05, { rx: s * 0.3 });        // twin tails
+      part(jet, G.box, pink, -1.45, 1.35, s * 0.4, 0.4, 0.16, 0.05, { rx: s * 0.3 });
+      part(jet, G.box, dark, -1.3, 0.5, s * 0.6, 0.6, 0.05, 0.6);                           // tail wings
+      part(jet, G.ball, '#fff', -0.6, 0.57, s * 1.45, 0.14, 0.14, 0.14, { mat: glow(s < 0 ? '#ff5050' : '#50ff80', s < 0 ? '#ff2020' : '#20ff60') });
+      part(jet, G.cyl, '#3a3a40', -1.5, 0.6, s * 0.13, 0.26, 0.3, 0.26, { rz: Math.PI / 2 }); // nozzles
+    }
+    const fire = part(jet, G.cone, '#ffb547', -1.75, 0.6, 0, 0.42, 1.4, 0.42, { mat: glow('#ffb547', '#ff7a00'), rz: Math.PI / 2 });
+    fire.castShadow = false;
+    const gear = new THREE.Group();
+    for (const [x, z] of [[1, 0], [-0.6, -0.45], [-0.6, 0.45]]) part(gear, G.box, '#333', x, 0, z, 0.1, 0.38, 0.1);
+    jet.add(gear);
+    jet.rotation.y = -Math.PI / 2;
     jet.scale.setScalar(1.35);
-    g.add(jet);
-    // the tank (Tiger II): hull, tracks, a turret that looks around
+    bank.add(jet); pivot.add(bank); g.add(pivot);
+
+    // flight path in this building's own space: down the runway, a lap around the whole city, then land
+    const C = new THREE.Vector3(0, 16, JOB_R), R = JOB_R + 22;
+    const path = [[0.2, 0.16, 1.2], [3.2, 0.16, 1.2], [5.6, 1.4, 1.2], [7.6, 6, 1.2], [11, 11, 1.4], [18, 15, 2], [27, 16.5, 3]].map(p => new THREE.Vector3(...p));
+    for (let th = -0.62; th <= 3.76; th += 0.55) path.push(new THREE.Vector3(C.x + Math.cos(th) * R, C.y, C.z + Math.sin(th) * R));
+    [[-27, 16.5, 2.5], [-17, 14.5, 1.6], [-10, 10, 1.2], [-6.8, 5, 1.2], [-4.6, 1.2, 1.2], [-2.4, 0.16, 1.2], [0.2, 0.16, 1.2]].forEach(p => path.push(new THREE.Vector3(...p)));
+    const curve = new THREE.CatmullRomCurve3(path, false, 'centripetal');
+    const look = new THREE.Matrix4(), ahead = new THREE.Vector3(), upY = new THREE.Vector3(0, 1, 0);
+    let lastHead = 0, roll = 0;
+
+    // contrail puffs
+    const puffs = [];
+    for (let i = 0; i < 40; i++) {
+      const m = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
+      m.visible = false; g.add(m); puffs.push({ m, life: 9 });
+    }
+    let puffI = 0, puffT = 0;
+
+    // the tank (Tiger II): tracks with road wheels, a turret that looks around and fires every 20 seconds
     const tank = new THREE.Group(), sand = '#b8a46a';
-    for (const x of [-0.85, 0.85]) part(tank, G.box, '#3a3a3a', x, 0, 0, 0.4, 0.55, 2.6);
-    part(tank, G.box, sand, 0, 0.3, 0, 1.6, 0.55, 2.5);
-    part(tank, G.box, '#6f7a4a', -0.3, 0.85, -0.6, 0.6, 0.02, 0.9, { ry: 0.5 });           // camouflage
-    part(tank, G.box, '#7a5a3a', 0.35, 0.85, 0.7, 0.5, 0.02, 0.7, { ry: -0.4 });
+    for (const x of [-0.85, 0.85]) {
+      part(tank, G.box, '#3a3a3a', x, 0, 0, 0.42, 0.55, 2.7);
+      for (let k = 0; k < 5; k++) part(tank, G.cyl, '#5a5a52', x + Math.sign(x) * 0.22, 0.24, -1 + k * 0.5, 0.42, 0.06, 0.42, { rz: Math.PI / 2 });
+    }
+    part(tank, G.box, sand, 0, 0.3, -0.1, 1.65, 0.55, 2.3);
+    part(tank, G.box, sand, 0, 0.42, 1.15, 1.65, 0.12, 0.55, { rx: -0.6 });                 // sloped front
+    part(tank, G.box, '#6f7a4a', -0.3, 0.86, -0.6, 0.6, 0.02, 0.9, { ry: 0.5 });          // camouflage
+    part(tank, G.box, '#7a5a3a', 0.35, 0.86, 0.5, 0.5, 0.02, 0.7, { ry: -0.4 });
     const turret = new THREE.Group();
-    part(turret, G.box, sand, 0, 0, -0.15, 1.15, 0.5, 1.5);
-    part(turret, G.cyl, sand, 0, 0.25, 0.55, 0.15, 2.2, 0.15, { rx: Math.PI / 2 });         // long gun
-    part(turret, G.box, '#3a3a3a', 0, 0.17, 2.75, 0.24, 0.16, 0.28);                       // muzzle
+    part(turret, G.box, sand, 0, 0, -0.2, 1.2, 0.55, 1.6);
+    part(turret, G.box, '#a89558', 0, 0.08, 0.6, 0.5, 0.4, 0.3);                           // gun mantlet
+    const gun = new THREE.Group();
+    part(gun, G.cyl, sand, 0, 0, 0, 0.15, 2.3, 0.15, { rx: Math.PI / 2 });
+    part(gun, G.box, '#3a3a3a', 0, -0.09, 2.3, 0.26, 0.18, 0.3);                           // muzzle brake
+    const flash = part(gun, G.ball, '#fff', 0, 0, 2.7, 0.6, 0.6, 0.9, { mat: glow('#ffe27a', '#ffb000') });
+    flash.castShadow = false;
+    gun.position.set(0, 0.28, 0.7);
+    turret.add(gun);
+    part(turret, G.cyl, '#8f7f4c', -0.3, 0.55, -0.4, 0.4, 0.12, 0.4);                      // hatch
+    part(turret, G.ball, '#f2c9a0', -0.3, 0.8, -0.4, 0.28, 0.28, 0.28);                    // the commander
+    part(turret, G.ball, '#4a5a3a', -0.3, 0.9, -0.4, 0.32, 0.18, 0.32);                    // helmet
     turret.position.y = 0.85;
     tank.add(turret);
-    tank.position.set(-3.4, 0.16, 1.2);
-    tank.rotation.y = -0.5;
+    tank.position.set(-3, 0.1, 4.6);
+    tank.rotation.y = -0.4;
     g.add(tank);
-    // the jet takes off down the tarmac every 50 seconds and comes back
-    animations.push(t => {
-      const p = (t % 50) / 50, run = p > 0.8 ? Math.pow((p - 0.8) / 0.2, 2) * 90 : 0;
-      jet.position.x = 0.2 + run;
-      jet.position.y = 0.16 + Math.max(0, run - 6) * 0.35;
-      jet.rotation.z = run > 6 ? 0.3 : 0;
-      jet.visible = run < 85;
-      fire.visible = p > 0.78;
-      fire.material.emissiveIntensity = 2;
-      fire.scale.y = 0.9 + Math.sin(t * 30) * 0.2;
-      turret.rotation.y = Math.sin(t * 0.4) * 0.7;
-      beacon.material.emissiveIntensity = Math.sin(t * 3) > 0.6 ? 2 : 0.1;
+    const smoke = [];
+    for (let i = 0; i < 5; i++) {
+      const m = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({ color: '#d8d4cc', transparent: true, opacity: 0, depthWrite: false }));
+      m.visible = false; tank.add(m); smoke.push(m);
+    }
+
+    animations.push((t, dt) => {
+      // jet: parked for 21 seconds, then a 39 second flight
+      const p = (t % 60) / 60, f = p < 0.35 ? 0 : (p - 0.35) / 0.65, u = f * f * (3 - 2 * f);
+      const at = curve.getPointAt(u), tan = curve.getTangentAt(Math.min(u, 0.999));
+      pivot.position.copy(at);
+      look.lookAt(ahead.copy(at).add(tan), at, upY);
+      pivot.quaternion.setFromRotationMatrix(look);
+      const head = Math.atan2(tan.x, tan.z);
+      let turn = head - lastHead; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      lastHead = head;
+      roll += (Math.max(-0.75, Math.min(0.75, -turn / Math.max(dt, 0.001) * 0.9)) - roll) * Math.min(1, dt * 3);
+      bank.rotation.z = roll;
+      const flying = at.y > 0.6;
+      gear.visible = at.y < 3;
+      fire.visible = f > 0 && f < 0.97;
+      fire.material.emissiveIntensity = 2.2;
+      fire.scale.y = 1.4 + Math.sin(t * 40) * 0.25;
+      // contrail
+      puffT += dt;
+      if (flying && puffT > 0.06) {
+        puffT = 0;
+        const q = puffs[puffI++ % puffs.length];
+        q.life = 0; q.m.visible = true;
+        q.m.position.copy(at).addScaledVector(tan, -2.6);
+      }
+      for (const q of puffs) {
+        if (q.life > 2.5) { q.m.visible = false; continue; }
+        q.life += dt;
+        q.m.scale.setScalar(0.35 + q.life * 0.6);
+        q.m.material.opacity = 0.7 * (1 - q.life / 2.5);
+      }
+      // tank
+      const tp = t % 20;
+      turret.rotation.y = tp < 15 ? Math.sin(t * 0.5) * 0.8 : turret.rotation.y * 0.95;
+      const kick = tp > 17 ? Math.exp(-(tp - 17) * 6) : 0;
+      gun.position.z = 0.7 - kick * 0.35;
+      flash.visible = tp > 17 && tp < 17.12;
+      flash.material.emissiveIntensity = 3;
+      smoke.forEach((m, i) => {
+        const life = tp - 17 - i * 0.05;
+        m.visible = life > 0 && life < 2;
+        if (!m.visible) return;
+        m.position.set(Math.sin(turret.rotation.y) * (3 + life * 0.6 + i * 0.2), 1.1 + life * 0.5, Math.cos(turret.rotation.y) * (3 + life * 0.6 + i * 0.2));
+        m.scale.setScalar(0.4 + life * 0.7);
+        m.material.opacity = 0.6 * (1 - life / 2);
+      });
+      // tower and windsock
+      radar.rotation.y = t * 1.6;
+      beacon.material.emissiveIntensity = Math.sin(t * 3) > 0.6 ? 2.5 : 0.1;
+      sock.rotation.y = Math.sin(t * 0.7) * 0.4;
+      sock.rotation.z = Math.sin(t * 2.3) * 0.08;
     });
   },
   workshop(g) {
@@ -540,7 +778,6 @@ citizens.forEach((c, i) => {
 const pickable = [H.body, H.roof, H.wing, H.wingRoof, H.signBoard];
 
 // ---------- the town square: 24 shop plots around the fountain ----------
-const signTextures = [];
 // a board with writing on it. Drawn again once the font has loaded.
 function signTexture(lines, bg, fg) {
   const cv = document.createElement('canvas');
