@@ -627,8 +627,8 @@ const BUILDERS = {
     }
 
     animations.push((t, dt) => {
-      // jet: parked for 21 seconds, then a 39 second flight
-      const p = (t % 60) / 60, f = p < 0.35 ? 0 : (p - 0.35) / 0.65, u = f * f * (3 - 2 * f);
+      // jet: parked for 17 seconds, then a 33 second flight
+      const p = (t % 50) / 50, f = p < 0.35 ? 0 : (p - 0.35) / 0.65, u = f * f * (3 - 2 * f);
       const at = curve.getPointAt(u), tan = curve.getTangentAt(Math.min(u, 0.999));
       pivot.position.copy(at);
       look.lookAt(ahead.copy(at).add(tan), at, upY);
