@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <script>document.write(`<link rel="stylesheet" href="css/style.css?v=${Date.now()}">`);</script>
   <script>
     // always load fresh copies so daily updates show up straight away
     for (const f of ['config', 'jobs', 'data']) document.write(`<script src="js/${f}.js?v=${Date.now()}"><\/script>`);
@@ -212,6 +212,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/city.js?v=14"></script>
+  <!-- loaded fresh every visit, like the data files, so a change to the city shows up straight away -->
+  <script type="module">import(`./js/city.js?v=${Date.now()}`);</script>
 </body>
 </html>
