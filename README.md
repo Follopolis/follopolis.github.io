@@ -67,7 +67,7 @@ python -m http.server 8080
 - **Story card** button saves a 1080×1920 image for Instagram stories.
 - Houses level up with comments: Hut → House (2) → Villa (5) → Mansion (10).
 - Extras in `js/data.js`: `"level": 4` gives a house that size straight away (a gift), `"pet": "cat"` puts a cat by the door, and `"look": "radar"` or `"look": "rocket"` adds a doppler radar dome or a little rocket to a shop's roof.
-- The Air Base (fighter pilots, tank crews, soldiers) never stops: a three-jet display team flies a V around the city with pink, blue and yellow smoke and a barrel roll every 12 seconds; the runway jet takes off every 50 seconds for two laps with a contrail; a helicopter circles the base; the Tiger II patrols in front of the runway, its turret tracking the jets, and fires every 4 seconds; soldiers march; searchlights sweep the sky; runway lights chase at night.
+- The Air Base (fighter pilots, tank crews, soldiers) keeps it simple: a runway, one jet parked beside it with its engine glowing, one jet that takes off every 50 seconds for two laps around the city with a contrail, a Tiger II tank that patrols, tracks the jet and fires every 4 seconds, a squad of eight soldiers marching and two guards saluting.
 - The Music Stage is a nonstop concert: an LED screen with a live equalizer that names each person who works there, fireworks one after another, fire jets on the beat, lasers, sweeping spotlights, a disco ball, confetti, a band, and a crowd that jumps together on every drop.
 - Rare jobs: King, Queen, Wizard, Dragon tamer, Mayor. Only one person can have each.
 - Day and night follow the viewer's clock (🌗 button to switch).

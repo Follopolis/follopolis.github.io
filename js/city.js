@@ -634,59 +634,10 @@ const BUILDERS = {
     animations.push(t => { ping.scale.setScalar(0.35 + Math.abs(Math.sin(t * 2)) * 0.2); });
   },
   airbase(g) {
-    // runway: dark strip, centre dashes, white stripes at both ends, edge lights that chase down the runway
+    // runway: dark strip, centre dashes, white stripes at both ends
     part(g, G.box, '#5c6068', 0, 0.1, 1.2, 9.6, 0.06, 3.6);
     for (let i = 0; i < 5; i++) part(g, G.box, '#f2efe8', -3.2 + i * 1.6, 0.16, 1.2, 0.8, 0.02, 0.14);
     for (const x of [-4.4, 4.4]) for (let k = 0; k < 5; k++) part(g, G.box, '#f2efe8', x, 0.16, 0.2 + k * 0.5, 0.5, 0.02, 0.22);
-    const edgeLights = [];
-    for (let i = 0; i < 10; i++) for (const z of [-0.55, 2.95]) {
-      const m = new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0, roughness: 0.6 });
-      part(g, G.ball, '#fff', -4.5 + i, 0.18, z, 0.18, 0.18, 0.18, { mat: m });
-      edgeLights.push({ m, i });
-    }
-
-    // arched hangar with a sign over the door
-    const arch = new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
-    part(g, arch, '#8b9483', -2.4, 0, -2.2, 1.8, 1.9, 2.8);
-    for (const z of [-3.2, -2.2, -1.2]) part(g, arch, '#6f7867', -2.4, 0, z, 1.84, 1.94, 0.12);
-    part(g, G.box, '#23271f', -2.4, 0, -0.79, 2.3, 1.25, 0.04);
-    part(g, G.box, '#fff', -2.4, 1.05, -0.77, 2.1, 0.12, 0.04, { mat: glow('#ffe8b0', '#ffd27a') });
-    board(g, signTexture(['AIR BASE'], '#26305c', '#fff8ee'), -2.4, 1.45, -0.72, 2.2, 0.62, '#ff6f91');
-
-    // control tower with a spinning radar and a blinking beacon
-    part(g, G.cyl, '#e7ebf0', 2.7, 0, -2.2, 1, 3.4, 1);
-    part(g, G.cyl, '#ff6f91', 2.7, 2.2, -2.2, 1.04, 0.3, 1.04);
-    part(g, G.box, '#fff', 2.7, 3.4, -2.2, 1.6, 0.8, 1.6, { mat: glow('#7fd4f5', '#5fe0ff') });
-    part(g, G.box, '#3a3f4a', 2.7, 4.2, -2.2, 1.8, 0.16, 1.8);
-    const radar = new THREE.Group();
-    part(radar, G.box, '#c9ced6', 0, 0, 0, 0.1, 0.5, 0.1);
-    part(radar, G.box, '#e7ebf0', 0, 0.5, 0, 1.3, 0.42, 0.08, { rx: 0.25 });
-    radar.position.set(2.7, 4.36, -2.2);
-    g.add(radar);
-    const beacon = part(g, G.ball, '#f00', 3.4, 4.36, -1.5, 0.28, 0.28, 0.28, { mat: new THREE.MeshStandardMaterial({ color: '#ff4040', emissive: '#ff0000', emissiveIntensity: 0 }) });
-
-    // windsock
-    part(g, G.cyl, '#d8dde3', 4.5, 0, -1.2, 0.08, 1.9, 0.08);
-    const sock = new THREE.Group();
-    part(sock, G.cone, '#ff8a3d', 0, 0, 0, 0.42, 1.2, 0.42, { rz: Math.PI / 2 });
-    part(sock, G.cyl, '#ffffff', -0.35, 0, 0, 0.36, 0.22, 0.36, { rz: Math.PI / 2 });
-    sock.position.set(4.5, 1.8, -1.2);
-    g.add(sock);
-
-    // searchlights that sweep the sky
-    const beamGeo = new THREE.ConeGeometry(1, 1, 18, 1, true).translate(0, -0.5, 0);
-    const lights = [-4.6, 4.6].map((x, i) => {
-      part(g, G.cyl, '#3a3f4a', x, 0, -3.8, 0.7, 0.5, 0.7);
-      const m = new THREE.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-      const b = new THREE.Mesh(beamGeo, m);
-      b.scale.set(3.2, 45, 3.2);
-      const pv = new THREE.Group();
-      pv.position.set(x, 0.6, -3.8);
-      pv.add(b);
-      g.add(pv);
-      return { pv, m, i };
-    });
-
     // smoke puffs, shared by everything that flies or fires
     // one instanced mesh for every puff, so 170 puffs cost a single draw
     const PUFFS = 170, puffMesh = new THREE.InstancedMesh(G.ball, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, depthWrite: false }), PUFFS);
@@ -742,33 +693,13 @@ const BUILDERS = {
     const curve = new THREE.CatmullRomCurve3(path, false, 'centripetal');
     const solo = makeJet('#ff6f91');
     let lastHead = 0, roll = 0;
+    // a second jet always parked beside the runway, engine glowing, so there's a jet here even while the other one flies
+    const parked = makeJet('#4fc1e9');
+    parked.pivot.position.set(-1.4, 0.1, -2.9);
+    parked.pivot.rotation.y = Math.PI / 2 - 0.35;
+    parked.fire.scale.y = 0.7;
 
-    // the display team: three jets always in the air, flying a V around the city with coloured smoke
-    const team = [['#ff6f91', 0, 0], ['#4fc1e9', -1, 1], ['#ffd34f', -1, -1]].map(([c, back, side]) => ({ jet: makeJet(c, '#e8ecf2'), c, back, side }));
-    const R2 = R + 9, ALT = 22;
-
-    // a helicopter circling over the base
-    const heli = new THREE.Group(), olive = '#5e6b45';
-    part(heli, G.ball, olive, 0, 0, 0, 1.3, 1, 2);
-    part(heli, G.ball, '#4fc1e9', 0, 0.15, 0.7, 0.9, 0.6, 0.8, { mat: mat('#4fc1e9', { roughness: 0.15 }) });
-    part(heli, G.box, olive, 0, 0.1, -1.9, 0.25, 0.25, 2.2);
-    part(heli, G.box, olive, 0, 0.1, -2.9, 0.08, 0.8, 0.4);
-    for (const x of [-0.5, 0.5]) part(heli, G.box, '#333', x, -0.75, 0, 0.08, 0.08, 1.8);
-    part(heli, G.box, '#333', 0, 0.45, 0, 0.1, 0.25, 0.1);
-    const rotor = new THREE.Group();
-    part(rotor, G.box, '#2a2a2a', 0, 0, 0, 0.18, 0.04, 4.2);
-    part(rotor, G.box, '#2a2a2a', 0, 0, 0, 4.2, 0.04, 0.18);
-    rotor.position.y = 0.72;
-    const tailRotor = new THREE.Group();
-    part(tailRotor, G.box, '#2a2a2a', 0, 0, 0, 0.04, 1, 0.12);
-    tailRotor.position.set(0.1, 0.3, -2.9);
-    heli.add(rotor, tailRotor);
-    const heliPivot = new THREE.Group();
-    heliPivot.add(heli);
-    heli.traverse(m => { if (m.isMesh) m.castShadow = false; });
-    g.add(heliPivot);
-
-    // the tank (Tiger II): patrols in front of the runway, its turret follows the display team, and it fires every 4 seconds
+    // the tank (Tiger II): patrols in front of the runway, its turret follows the jet, and it fires every 4 seconds
     const tank = new THREE.Group(), sand = '#b8a46a';
     for (const x of [-0.85, 0.85]) {
       part(tank, G.box, '#3a3a3a', x, 0, 0, 0.42, 0.55, 2.7);
@@ -796,18 +727,27 @@ const BUILDERS = {
     tank.position.set(0, 0.1, 4.6);
     g.add(tank);
 
-    // soldiers marching up and down
-    const squad = [];
-    for (let i = 0; i < 4; i++) {
+    // the army: a squad marching up and down, and two guards saluting by the runway
+    const soldier = (gun) => {
       const p = new THREE.Group();
       part(p, G.cyl, '#5e6b45', 0, 0, 0, 0.36, 0.6, 0.36);
       part(p, G.ball, '#f2c9a0', 0, 0.78, 0, 0.32, 0.32, 0.32);
       part(p, G.ball, '#4a5a3a', 0, 0.88, 0, 0.36, 0.2, 0.36);
-      part(p, G.box, '#333', 0.2, 0.25, 0, 0.06, 0.6, 0.06, { rx: 0.3 });
+      if (gun) part(p, G.box, '#333', 0.2, 0.25, 0, 0.06, 0.6, 0.06, { rx: 0.3 });
       g.add(p);
-      squad.push(p);
-    }
-
+      return p;
+    };
+    const squad = [];
+    for (let i = 0; i < 8; i++) squad.push(soldier(true));
+    const guards = [-4.9, 4.9].map(x => {
+      const p = soldier(false);
+      const arm = new THREE.Group();
+      part(arm, G.box, '#5e6b45', 0, 0, 0, 0.08, 0.42, 0.08);
+      arm.position.set(0.18, 0.55, 0.05);
+      p.add(arm);
+      p.position.set(x, 0.1, 3.1);
+      return { p, arm };
+    });
     animations.push((t, dt, night) => {
       // runway jet
       const p = (t % 50) / 50, f = p < 0.06 ? 0 : (p - 0.06) / 0.94, u = f * 0.5 + f * f * (3 - 2 * f) * 0.5;
@@ -821,36 +761,15 @@ const BUILDERS = {
       solo.gear.visible = at.y < 3;
       solo.fire.visible = f > 0 && f < 0.98;
       solo.fire.scale.y = 1.4 + Math.sin(t * 40) * 0.3;
+      parked.fire.scale.y = 0.6 + Math.sin(t * 25) * 0.15;
       if (at.y > 0.6 && Math.random() < dt * 18) puff(tmpV.copy(at).addScaledVector(tan, -2.6), '#ffffff', 0.35, 2.2);
-
-      // display team, with a barrel roll every 12 seconds
-      const th = t * 0.17, rollT = t % 12, spin = rollT < 1.6 ? (rollT / 1.6) * Math.PI * 2 : 0;
-      team.forEach(({ jet, c, back, side }, k) => {
-        const a = th + back * 0.05, r = R2 + side * 2.6;
-        const at2 = tmpV.set(C.x + Math.cos(a) * r, ALT + back * 0.6 + Math.sin(t * 0.8) * 1.5, C.z + Math.sin(a) * r);
-        const tan2 = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
-        aim(jet, at2, tan2);
-        jet.bank.rotation.z = -0.5 + spin;
-        jet.fire.scale.y = 1.4 + Math.sin(t * 40 + k) * 0.3;
-        jet.gear.visible = false;
-        if (Math.random() < dt * 22) puff(at2.clone().addScaledVector(tan2, -2.6), c, 0.5, 2.6);
-      });
-
-      // helicopter
-      const ha = t * 0.45;
-      heliPivot.position.set(Math.cos(ha) * 5.5, 9 + Math.sin(t * 1.1) * 0.8, -4 + Math.sin(ha) * 5.5);
-      heliPivot.rotation.y = -ha;           // nose along the circle
-      heli.rotation.x = 0.15;
-      heli.rotation.z = -0.15;
-      rotor.rotation.y += dt * 30;
-      tailRotor.rotation.x += dt * 40;
 
       // tank: drive back and forth, turn at the ends, aim at the lead jet
       const tx = Math.sin(t * 0.32) * 3.6, vx = Math.cos(t * 0.32);
       tank.position.x = tx;
       const want = vx > 0 ? Math.PI / 2 : -Math.PI / 2;
       tank.rotation.y += (want - tank.rotation.y) * Math.min(1, dt * 2.5);
-      const lead = team[0].jet.pivot.position, d = tmpV.copy(lead).sub(tank.position);
+      const d = tmpV.copy(solo.pivot.position).sub(tank.position);
       turret.rotation.y = Math.atan2(d.x, d.z) - tank.rotation.y;
       gun.rotation.x = -Math.min(0.5, Math.atan2(d.y, Math.hypot(d.x, d.z)));
       const fp = t % 4, kick = Math.exp(-fp * 7);
@@ -861,13 +780,17 @@ const BUILDERS = {
         for (let k = 0; k < 4; k++) puff(tmpV.set(tank.position.x + Math.sin(yaw) * (3.4 + k * 0.4), 1.5 + k * 0.25, tank.position.z + Math.cos(yaw) * (3.4 + k * 0.4)), '#d8d4cc', 0.6, 1.6);
       }
 
-      // soldiers
-      const sp = (t * 0.25) % 2, dir = sp < 1 ? 1 : -1, sx = sp < 1 ? -4.3 + sp * 8.6 : 4.3 - (sp - 1) * 8.6;
+      // soldiers: two rows of four marching in step, turning at each end; guards salute
+      const sp = (t * 0.22) % 2, dir = sp < 1 ? 1 : -1, sx = sp < 1 ? -3.6 + sp * 7.2 : 3.6 - (sp - 1) * 7.2;
       squad.forEach((m, i) => {
-        m.position.set(sx - dir * i * 0.75, 0.1 + Math.abs(Math.sin(t * 8 + i)) * 0.08, 3.3);
+        const col = i % 4, row = Math.floor(i / 4);
+        m.position.set(sx - dir * col * 0.75, 0.1 + Math.abs(Math.sin(t * 8)) * 0.08, 6.5 + row * 0.7);
         m.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
       });
-
+      guards.forEach(({ p, arm }, i) => {
+        p.rotation.y = 0;
+        arm.rotation.z = Math.sin(t * 1.5 + i) > 0 ? 2.6 : 0.15;
+      });
       // puffs
       puffs.forEach((q, i) => {
         if (q.life > q.max) { if (q.life < 50) { q.life = 99; puffMesh.setMatrixAt(i, NONE); } return; }
@@ -877,17 +800,6 @@ const BUILDERS = {
       });
       puffMesh.instanceMatrix.needsUpdate = true;
 
-      // lights
-      radar.rotation.y = t * 2;
-      beacon.material.emissiveIntensity = Math.sin(t * 4) > 0.5 ? 3 : 0.2;
-      edgeLights.forEach(({ m, i }) => m.emissiveIntensity = 0.3 + night + ((Math.floor(t * 8) % 10) === i ? 3 : 0));
-      lights.forEach(({ pv, m, i }) => {
-        pv.rotation.x = Math.PI + Math.sin(t * 0.6 + i * 2) * 0.45;
-        pv.rotation.z = Math.cos(t * 0.45 + i * 1.3) * 0.45;
-        m.opacity = 0.04 + night * 0.16;
-      });
-      sock.rotation.y = Math.sin(t * 0.7) * 0.4;
-      sock.rotation.z = Math.sin(t * 2.3) * 0.08;
     });
   },
   workshop(g) {
