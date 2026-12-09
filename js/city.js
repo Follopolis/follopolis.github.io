@@ -374,6 +374,7 @@ const BUILDERS = {
     const drawScreen = t => {
       const b = beat(t);
       ctx.fillStyle = '#0d0a14'; ctx.fillRect(0, 0, 512, 256);
+      ctx.globalAlpha = b * 0.35; ctx.fillStyle = cols[Math.floor(t * 2) % cols.length]; ctx.fillRect(0, 0, 512, 256); ctx.globalAlpha = 1;
       for (let i = 0; i < 32; i++) {
         const h = (0.25 + 0.5 * Math.abs(Math.sin(t * (1.3 + i * 0.37) + i)) + b * 0.35 * Math.abs(Math.sin(i * 1.7))) * 150;
         ctx.fillStyle = cols[(i + Math.floor(t * 2)) % cols.length];
@@ -433,11 +434,11 @@ const BUILDERS = {
 
     // the crowd, dancing
     const crowd = [], r = rng(99);
-    for (let i = 0; i < 16; i++) {
-      const p = new THREE.Group(), x = -3.4 + (i % 8) * 0.95 + (r() - 0.5) * 0.3, z = 3.2 + Math.floor(i / 8) * 1 + (r() - 0.5) * 0.3;
+    for (let i = 0; i < 27; i++) {
+      const p = new THREE.Group(), x = -3.8 + (i % 9) * 0.95 + (r() - 0.5) * 0.3, z = 3.1 + Math.floor(i / 9) * 0.95 + (r() - 0.5) * 0.3;
       part(p, G.cyl, PEOPLE[i % PEOPLE.length], 0, 0, 0, 0.42, 0.7, 0.42);
       part(p, G.ball, ['#f2c9a0', '#c98c5a', '#8a5a3a', '#f7dcc0'][i % 4], 0, 0.9, 0, 0.38, 0.38, 0.38);
-      const arms = i % 3 === 0;
+      const arms = i % 2 === 0;
       if (arms) for (const s of [-1, 1]) part(p, G.box, PEOPLE[i % PEOPLE.length], s * 0.22, 0.6, 0, 0.09, 0.6, 0.09, { rz: -s * 0.35 });
       p.position.set(x, 0.1, z);
       p.rotation.y = Math.PI + (r() - 0.5) * 0.6;        // facing the stage
@@ -457,22 +458,131 @@ const BUILDERS = {
       notes.push({ n, nm, off: i * 1.3, x: -2.5 + i * 1.25 });
     }
 
+
+    // fire jets along the front of the stage, on the beat
+    const flames = [-3.3, -1.1, 1.1, 3.3].map(x => {
+      part(g, G.cyl, '#222', x, 1, 1.35, 0.4, 0.2, 0.4);
+      const m = new THREE.MeshStandardMaterial({ color: '#ffb547', emissive: '#ff6a00', emissiveIntensity: 2.5, transparent: true, opacity: 0.9 });
+      const f = part(g, G.cone, '#ffb547', x, 1.2, 1.35, 0.5, 1, 0.5, { mat: m });
+      f.castShadow = false;
+      return f;
+    });
+
+    // lasers fanning out from the top of the truss
+    const laserGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 6).translate(0, 0.5, 0);
+    const lasers = [];
+    for (let i = 0; i < 8; i++) {
+      const m = new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
+      const l = new THREE.Mesh(laserGeo, m);
+      l.scale.set(1, 40, 1);
+      const pv = new THREE.Group();
+      pv.position.set(0, 6.9, 1);
+      pv.add(l);
+      g.add(pv);
+      lasers.push({ pv, m, i });
+    }
+
+    // a disco ball hanging from the truss
+    part(g, G.box, '#b9c0cc', 0, 6.85, 1, 0.5, 0.3, 0.5);
+    const disco = part(g, new THREE.IcosahedronGeometry(0.5, 2), '#ddd', 0, 7.75, 1, 1.3, 1.3, 1.3, { mat: new THREE.MeshStandardMaterial({ color: '#e8e8f0', metalness: 0.9, roughness: 0.15, flatShading: true, emissive: '#6a6a80', emissiveIntensity: 0.3 }) });
+
+    // confetti raining on the crowd
+    const CONF = 160, conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.12), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CONF);
+    const cd = [], cm = new THREE.Matrix4(), cq = new THREE.Quaternion(), ce = new THREE.Euler(), cp = new THREE.Vector3(), cs = new THREE.Vector3(1, 1, 1);
+    for (let i = 0; i < CONF; i++) {
+      cd.push({ x: (r() - 0.5) * 10, y: r() * 10, z: 0.5 + r() * 6, v: 1 + r() * 1.5, sp: 2 + r() * 5, ph: r() * 6 });
+      conf.setColorAt(i, new THREE.Color(cols[i % cols.length]));
+    }
+    g.add(conf);
+
+    // fireworks bursting over the stage, one after another
+    const SHELLS = 5, SPARKS = 70, fwPos = new Float32Array(SHELLS * SPARKS * 3), fwCol = new Float32Array(SHELLS * SPARKS * 3);
+    const fwGeo = new THREE.BufferGeometry();
+    fwGeo.setAttribute('position', new THREE.BufferAttribute(fwPos, 3));
+    fwGeo.setAttribute('color', new THREE.BufferAttribute(fwCol, 3));
+    const dot = document.createElement('canvas'); dot.width = dot.height = 64;
+    { const x = dot.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
+    const fw = new THREE.Points(fwGeo, new THREE.PointsMaterial({ size: 0.6, map: new THREE.CanvasTexture(dot), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    fw.frustumCulled = false;
+    g.add(fw);
+    const shells = [], fc = new THREE.Color();
+    for (let k = 0; k < SHELLS; k++) {
+      const dirs = [];
+      for (let j = 0; j < SPARKS; j++) {
+        const u = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+        dirs.push([Math.cos(a) * s, u, Math.sin(a) * s]);
+      }
+      shells.push({ dirs, start: -k * 0.55, x: 0, y: 0, z: 0, col: cols[k % cols.length] });
+    }
+    const relaunch = (sh, t) => { sh.start = t; sh.x = (r() - 0.5) * 12; sh.y = 13 + r() * 7; sh.z = -1 + r() * 5; sh.col = cols[Math.floor(r() * cols.length)]; };
+
     animations.push((t, dt, night) => {
-      const b = beat(t);
+      const b = beat(t), bar = Math.floor(t * 2) % 8;
       drawT += dt;
       if (drawT > 0.07) { drawT = 0; drawScreen(t); }
+
+      // fire jets: big on every other beat, a flicker otherwise
+      flames.forEach((f, i) => {
+        const on = (Math.floor(t * 2) + i) % 2 === 0;
+        const h = on ? 0.5 + b * 4.5 : 0.25 + Math.random() * 0.15;
+        f.scale.set(0.5 + b * 0.25, h, 0.5 + b * 0.25);
+        f.material.opacity = on ? 0.95 : 0.6;
+      });
+      // lasers
+      lasers.forEach(({ pv, m, i }) => {
+        const fan = (i - 3.5) / 3.5;
+        pv.rotation.z = fan * (0.7 + Math.sin(t * 1.7) * 0.5);
+        pv.rotation.x = 0.5 + Math.sin(t * 2.3 + i * 0.4) * 0.35;
+        m.opacity = (0.25 + night * 0.45) * (0.6 + b * 0.4);
+        m.color.set(cols[(i + Math.floor(t)) % cols.length]);
+      });
+      disco.rotation.y = t * 1.5;
+      disco.material.emissiveIntensity = 0.2 + b * 0.8;
+      // confetti
+      cd.forEach((c, i) => {
+        c.y -= c.v * dt;
+        if (c.y < 0.1) c.y = 9 + Math.random() * 2;
+        cp.set(c.x + Math.sin(t * 1.3 + c.ph) * 0.5, c.y, c.z);
+        cq.setFromEuler(ce.set(t * c.sp + c.ph, t * c.sp * 0.7, c.ph));
+        conf.setMatrixAt(i, cm.compose(cp, cq, cs));
+      });
+      conf.instanceMatrix.needsUpdate = true;
+      // fireworks: 0.8s rocket going up, then 1.9s of sparks falling and fading
+      shells.forEach((sh, k) => {
+        let age = t - sh.start;
+        if (age > 2.7 || age < -10) { relaunch(sh, t); age = 0; }
+        fc.set(sh.col);
+        for (let j = 0; j < SPARKS; j++) {
+          const o = (k * SPARKS + j) * 3;
+          if (age < 0) { fwPos[o + 1] = -50; continue; }
+          if (age < 0.8) {
+            const up = age / 0.8;
+            fwPos[o] = sh.x * up; fwPos[o + 1] = 6 + (sh.y - 6) * up - j * 0.02; fwPos[o + 2] = sh.z * up;
+            const w = j < 6 ? 1 : 0;
+            fwCol[o] = w; fwCol[o + 1] = w * 0.85; fwCol[o + 2] = w * 0.6;
+          } else {
+            const e = age - 0.8, d = sh.dirs[j], sp = 5.5, fade = Math.max(0, 1 - e / 1.9);
+            fwPos[o] = sh.x + d[0] * sp * e; fwPos[o + 1] = sh.y + d[1] * sp * e - 2.5 * e * e; fwPos[o + 2] = sh.z + d[2] * sp * e;
+            fwCol[o] = fc.r * fade; fwCol[o + 1] = fc.g * fade; fwCol[o + 2] = fc.b * fade;
+          }
+        }
+      });
+      fwGeo.attributes.position.needsUpdate = true;
+      fwGeo.attributes.color.needsUpdate = true;
       woofers.forEach(w => w.scale.set(0.7 + b * 0.12, 0.08, 0.7 + b * 0.12));
       cymbal.rotation.z = Math.sin(t * 12.5) * 0.08 * b;
-      singer.position.y = 1 + Math.abs(Math.sin(t * Math.PI * 2)) * 0.12;
-      singer.rotation.y = Math.sin(t * 1.3) * 0.4;
+      singer.position.y = 1 + b * 0.45;
+      singer.rotation.y = bar === 0 ? ((t * 2) % 1) * Math.PI * 2 : Math.sin(t * 1.3) * 0.4;
       beams.forEach(({ pv, m, i }) => {
-        pv.rotation.x = -(0.45 + Math.sin(t * 0.9 + i) * 0.3);
-        pv.rotation.z = Math.sin(t * 0.7 + i * 1.7) * 0.5;
+        pv.rotation.x = -(0.45 + Math.sin(t * 1.8 + i) * 0.35);
+        pv.rotation.z = Math.sin(t * 1.4 + i * 1.7) * 0.6;
         m.color.set(cols[(i + Math.floor(t / 2)) % cols.length]);
         m.opacity = (0.06 + night * 0.2) * (0.75 + b * 0.25);
       });
       crowd.forEach(({ p, ph, arms }) => {
-        p.position.y = 0.1 + Math.abs(Math.sin((t * 2 + ph) * Math.PI)) * (arms ? 0.35 : 0.18);
+        p.position.y = 0.1 + (bar === 0 ? Math.sin(((t * 2) % 1) * Math.PI) * 0.9 : Math.abs(Math.sin((t * 2 + ph) * Math.PI)) * (arms ? 0.4 : 0.22));
       });
       notes.forEach(o => {
         const life = ((t + o.off) % 6.5) / 6.5;
@@ -515,12 +625,16 @@ const BUILDERS = {
     animations.push(t => { ping.scale.setScalar(0.35 + Math.abs(Math.sin(t * 2)) * 0.2); });
   },
   airbase(g) {
-    // runway: dark strip, centre dashes, white stripes at both ends, edge lights that glow at night
+    // runway: dark strip, centre dashes, white stripes at both ends, edge lights that chase down the runway
     part(g, G.box, '#5c6068', 0, 0.1, 1.2, 9.6, 0.06, 3.6);
     for (let i = 0; i < 5; i++) part(g, G.box, '#f2efe8', -3.2 + i * 1.6, 0.16, 1.2, 0.8, 0.02, 0.14);
     for (const x of [-4.4, 4.4]) for (let k = 0; k < 5; k++) part(g, G.box, '#f2efe8', x, 0.16, 0.2 + k * 0.5, 0.5, 0.02, 0.22);
-    const edge = glow('#fff3c4', '#ffd36b');
-    for (let i = 0; i < 10; i++) for (const z of [-0.55, 2.95]) part(g, G.ball, '#fff', -4.5 + i, 0.18, z, 0.16, 0.16, 0.16, { mat: edge });
+    const edgeLights = [];
+    for (let i = 0; i < 10; i++) for (const z of [-0.55, 2.95]) {
+      const m = new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd36b', emissiveIntensity: 0, roughness: 0.6 });
+      part(g, G.ball, '#fff', -4.5 + i, 0.18, z, 0.18, 0.18, 0.18, { mat: m });
+      edgeLights.push({ m, i });
+    }
 
     // arched hangar with a sign over the door
     const arch = new THREE.CylinderGeometry(1, 1, 1, 18, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
@@ -540,7 +654,7 @@ const BUILDERS = {
     part(radar, G.box, '#e7ebf0', 0, 0.5, 0, 1.3, 0.42, 0.08, { rx: 0.25 });
     radar.position.set(2.7, 4.36, -2.2);
     g.add(radar);
-    const beacon = part(g, G.ball, '#f00', 3.4, 4.36, -1.5, 0.28, 0.28, 0.28, { mat: glow('#ff4040', '#ff0000') });
+    const beacon = part(g, G.ball, '#f00', 3.4, 4.36, -1.5, 0.28, 0.28, 0.28, { mat: new THREE.MeshStandardMaterial({ color: '#ff4040', emissive: '#ff0000', emissiveIntensity: 0 }) });
 
     // windsock
     part(g, G.cyl, '#d8dde3', 4.5, 0, -1.2, 0.08, 1.9, 0.08);
@@ -550,131 +664,219 @@ const BUILDERS = {
     sock.position.set(4.5, 1.8, -1.2);
     g.add(sock);
 
-    // the fighter jet. pivot faces where it's going, bank rolls it in turns, model's nose points along +z
-    const pivot = new THREE.Group(), bank = new THREE.Group(), jet = new THREE.Group();
-    const grey = '#9aa6b5', dark = '#5f6b7a', pink = '#ff6f91';
-    part(jet, G.box, grey, 0, 0.38, 0, 3, 0.45, 0.5);                                       // body
-    part(jet, G.cone, grey, 1.5, 0.6, 0, 0.5, 1.2, 0.5, { rz: -Math.PI / 2 });              // nose
-    part(jet, G.ball, '#4fc1e9', 0.75, 0.86, 0, 1, 0.36, 0.36, { mat: mat('#4fc1e9', { roughness: 0.15, metalness: 0.3 }) });
-    for (const z of [-0.33, 0.33]) part(jet, G.box, dark, 0.3, 0.42, z, 0.9, 0.34, 0.18);  // air intakes
-    for (const s of [-1, 1]) {
-      part(jet, G.box, dark, -0.35, 0.55, s * 0.85, 1.7, 0.05, 1.3, { ry: s * 0.45 });      // swept wings
-      part(jet, G.box, dark, -0.55, 0.55, s * 0.4, 1.6, 0.05, 0.6);
-      part(jet, G.box, grey, -1.3, 0.75, s * 0.22, 0.7, 0.8, 0.05, { rx: s * 0.3 });        // twin tails
-      part(jet, G.box, pink, -1.45, 1.35, s * 0.4, 0.4, 0.16, 0.05, { rx: s * 0.3 });
-      part(jet, G.box, dark, -1.3, 0.5, s * 0.6, 0.6, 0.05, 0.6);                           // tail wings
-      part(jet, G.ball, '#fff', -0.6, 0.57, s * 1.45, 0.14, 0.14, 0.14, { mat: glow(s < 0 ? '#ff5050' : '#50ff80', s < 0 ? '#ff2020' : '#20ff60') });
-      part(jet, G.cyl, '#3a3a40', -1.5, 0.6, s * 0.13, 0.26, 0.3, 0.26, { rz: Math.PI / 2 }); // nozzles
-    }
-    const fire = part(jet, G.cone, '#ffb547', -1.75, 0.6, 0, 0.42, 1.4, 0.42, { mat: glow('#ffb547', '#ff7a00'), rz: Math.PI / 2 });
-    fire.castShadow = false;
-    const gear = new THREE.Group();
-    for (const [x, z] of [[1, 0], [-0.6, -0.45], [-0.6, 0.45]]) part(gear, G.box, '#333', x, 0, z, 0.1, 0.38, 0.1);
-    jet.add(gear);
-    jet.rotation.y = -Math.PI / 2;
-    jet.scale.setScalar(1.35);
-    bank.add(jet); pivot.add(bank); g.add(pivot);
+    // searchlights that sweep the sky
+    const beamGeo = new THREE.ConeGeometry(1, 1, 18, 1, true).translate(0, -0.5, 0);
+    const lights = [-4.6, 4.6].map((x, i) => {
+      part(g, G.cyl, '#3a3f4a', x, 0, -3.8, 0.7, 0.5, 0.7);
+      const m = new THREE.MeshBasicMaterial({ color: '#fff6d8', transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const b = new THREE.Mesh(beamGeo, m);
+      b.scale.set(3.2, 45, 3.2);
+      const pv = new THREE.Group();
+      pv.position.set(x, 0.6, -3.8);
+      pv.add(b);
+      g.add(pv);
+      return { pv, m, i };
+    });
 
-    // flight path in this building's own space: down the runway, a lap around the whole city, then land
+    // smoke puffs, shared by everything that flies or fires
+    // one instanced mesh for every puff, so 170 puffs cost a single draw
+    const PUFFS = 170, puffMesh = new THREE.InstancedMesh(G.ball, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.6, depthWrite: false }), PUFFS);
+    puffMesh.frustumCulled = false;
+    g.add(puffMesh);
+    const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
+    const puffs = [], pm = new THREE.Matrix4(), pq = new THREE.Quaternion(), pscl = new THREE.Vector3(), pcol = new THREE.Color();
+    for (let i = 0; i < PUFFS; i++) { puffs.push({ pos: new THREE.Vector3(), life: 9, max: 1, size: 0 }); puffMesh.setMatrixAt(i, NONE); puffMesh.setColorAt(i, pcol.set('#fff')); }
+    let puffI = 0;
+    const puff = (pos, color, size, max) => {
+      const i = puffI++ % PUFFS, q = puffs[i];
+      q.life = 0; q.max = max; q.size = size;
+      q.pos.copy(pos);
+      puffMesh.setColorAt(i, pcol.set(color));
+      puffMesh.instanceColor.needsUpdate = true;
+    };
+
+    // a fighter jet model: pivot faces where it's going, bank rolls it, the model's nose points along +z
+    const makeJet = (accent, body = '#9aa6b5') => {
+      const pivot = new THREE.Group(), bank = new THREE.Group(), jet = new THREE.Group(), dark = '#5f6b7a';
+      part(jet, G.box, body, 0, 0.38, 0, 3, 0.45, 0.5);
+      part(jet, G.cone, body, 1.5, 0.6, 0, 0.5, 1.2, 0.5, { rz: -Math.PI / 2 });
+      part(jet, G.ball, '#4fc1e9', 0.75, 0.86, 0, 1, 0.36, 0.36, { mat: mat('#4fc1e9', { roughness: 0.15, metalness: 0.3 }) });
+      for (const z of [-0.33, 0.33]) part(jet, G.box, dark, 0.3, 0.42, z, 0.9, 0.34, 0.18);
+      for (const s of [-1, 1]) {
+        part(jet, G.box, dark, -0.35, 0.55, s * 0.85, 1.7, 0.05, 1.3, { ry: s * 0.45 });
+        part(jet, G.box, dark, -0.55, 0.55, s * 0.4, 1.6, 0.05, 0.6);
+        part(jet, G.box, body, -1.3, 0.75, s * 0.22, 0.7, 0.8, 0.05, { rx: s * 0.3 });
+        part(jet, G.box, accent, -1.45, 1.35, s * 0.4, 0.4, 0.16, 0.05, { rx: s * 0.3 });
+        part(jet, G.box, accent, -0.4, 0.58, s * 1.3, 0.5, 0.06, 0.3, { ry: s * 0.45 });
+        part(jet, G.box, dark, -1.3, 0.5, s * 0.6, 0.6, 0.05, 0.6);
+        part(jet, G.cyl, '#3a3a40', -1.5, 0.6, s * 0.13, 0.26, 0.3, 0.26, { rz: Math.PI / 2 });
+      }
+      const fire = part(jet, G.cone, '#ffb547', -1.75, 0.6, 0, 0.42, 1.4, 0.42, { mat: new THREE.MeshStandardMaterial({ color: '#ffb547', emissive: '#ff7a00', emissiveIntensity: 2.2 }), rz: Math.PI / 2 });
+      fire.castShadow = false;
+      const gear = new THREE.Group();
+      for (const [x, z] of [[1, 0], [-0.6, -0.45], [-0.6, 0.45]]) part(gear, G.box, '#333', x, 0, z, 0.1, 0.38, 0.1);
+      jet.add(gear);
+      jet.rotation.y = -Math.PI / 2;
+      jet.scale.setScalar(1.35);
+      jet.traverse(m => { if (m.isMesh) m.castShadow = false; });
+      bank.add(jet); pivot.add(bank); g.add(pivot);
+      return { pivot, bank, fire, gear };
+    };
+    const look = new THREE.Matrix4(), ahead = new THREE.Vector3(), upY = new THREE.Vector3(0, 1, 0), tmpV = new THREE.Vector3();
+    const aim = (o, at, tan) => { o.pivot.position.copy(at); look.lookAt(ahead.copy(at).add(tan), at, upY); o.pivot.quaternion.setFromRotationMatrix(look); };
+
+    // the runway jet: two laps around the whole city, lands, and is off again 3 seconds later (every 50 seconds)
     const C = new THREE.Vector3(0, 16, JOB_R), R = JOB_R + 22;
     const path = [[0.2, 0.16, 1.2], [3.2, 0.16, 1.2], [5.6, 1.4, 1.2], [7.6, 6, 1.2], [11, 11, 1.4], [18, 15, 2], [27, 16.5, 3]].map(p => new THREE.Vector3(...p));
-    for (let th = -0.62; th <= 3.76; th += 0.55) path.push(new THREE.Vector3(C.x + Math.cos(th) * R, C.y, C.z + Math.sin(th) * R));
+    for (let th = -0.62; th <= 3.76 + Math.PI * 2; th += 0.5) path.push(new THREE.Vector3(C.x + Math.cos(th) * R, C.y + Math.sin(th * 2) * 2, C.z + Math.sin(th) * R));
     [[-27, 16.5, 2.5], [-17, 14.5, 1.6], [-10, 10, 1.2], [-6.8, 5, 1.2], [-4.6, 1.2, 1.2], [-2.4, 0.16, 1.2], [0.2, 0.16, 1.2]].forEach(p => path.push(new THREE.Vector3(...p)));
     const curve = new THREE.CatmullRomCurve3(path, false, 'centripetal');
-    const look = new THREE.Matrix4(), ahead = new THREE.Vector3(), upY = new THREE.Vector3(0, 1, 0);
+    const solo = makeJet('#ff6f91');
     let lastHead = 0, roll = 0;
 
-    // contrail puffs
-    const puffs = [];
-    for (let i = 0; i < 40; i++) {
-      const m = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
-      m.visible = false; g.add(m); puffs.push({ m, life: 9 });
-    }
-    let puffI = 0, puffT = 0;
+    // the display team: three jets always in the air, flying a V around the city with coloured smoke
+    const team = [['#ff6f91', 0, 0], ['#4fc1e9', -1, 1], ['#ffd34f', -1, -1]].map(([c, back, side]) => ({ jet: makeJet(c, '#e8ecf2'), c, back, side }));
+    const R2 = R + 9, ALT = 22;
 
-    // the tank (Tiger II): tracks with road wheels, a turret that looks around and fires every 20 seconds
+    // a helicopter circling over the base
+    const heli = new THREE.Group(), olive = '#5e6b45';
+    part(heli, G.ball, olive, 0, 0, 0, 1.3, 1, 2);
+    part(heli, G.ball, '#4fc1e9', 0, 0.15, 0.7, 0.9, 0.6, 0.8, { mat: mat('#4fc1e9', { roughness: 0.15 }) });
+    part(heli, G.box, olive, 0, 0.1, -1.9, 0.25, 0.25, 2.2);
+    part(heli, G.box, olive, 0, 0.1, -2.9, 0.08, 0.8, 0.4);
+    for (const x of [-0.5, 0.5]) part(heli, G.box, '#333', x, -0.75, 0, 0.08, 0.08, 1.8);
+    part(heli, G.box, '#333', 0, 0.45, 0, 0.1, 0.25, 0.1);
+    const rotor = new THREE.Group();
+    part(rotor, G.box, '#2a2a2a', 0, 0, 0, 0.18, 0.04, 4.2);
+    part(rotor, G.box, '#2a2a2a', 0, 0, 0, 4.2, 0.04, 0.18);
+    rotor.position.y = 0.72;
+    const tailRotor = new THREE.Group();
+    part(tailRotor, G.box, '#2a2a2a', 0, 0, 0, 0.04, 1, 0.12);
+    tailRotor.position.set(0.1, 0.3, -2.9);
+    heli.add(rotor, tailRotor);
+    const heliPivot = new THREE.Group();
+    heliPivot.add(heli);
+    heli.traverse(m => { if (m.isMesh) m.castShadow = false; });
+    g.add(heliPivot);
+
+    // the tank (Tiger II): patrols in front of the runway, its turret follows the display team, and it fires every 4 seconds
     const tank = new THREE.Group(), sand = '#b8a46a';
     for (const x of [-0.85, 0.85]) {
       part(tank, G.box, '#3a3a3a', x, 0, 0, 0.42, 0.55, 2.7);
       for (let k = 0; k < 5; k++) part(tank, G.cyl, '#5a5a52', x + Math.sign(x) * 0.22, 0.24, -1 + k * 0.5, 0.42, 0.06, 0.42, { rz: Math.PI / 2 });
     }
     part(tank, G.box, sand, 0, 0.3, -0.1, 1.65, 0.55, 2.3);
-    part(tank, G.box, sand, 0, 0.42, 1.15, 1.65, 0.12, 0.55, { rx: -0.6 });                 // sloped front
-    part(tank, G.box, '#6f7a4a', -0.3, 0.86, -0.6, 0.6, 0.02, 0.9, { ry: 0.5 });          // camouflage
+    part(tank, G.box, sand, 0, 0.42, 1.15, 1.65, 0.12, 0.55, { rx: -0.6 });
+    part(tank, G.box, '#6f7a4a', -0.3, 0.86, -0.6, 0.6, 0.02, 0.9, { ry: 0.5 });
     part(tank, G.box, '#7a5a3a', 0.35, 0.86, 0.5, 0.5, 0.02, 0.7, { ry: -0.4 });
     const turret = new THREE.Group();
     part(turret, G.box, sand, 0, 0, -0.2, 1.2, 0.55, 1.6);
-    part(turret, G.box, '#a89558', 0, 0.08, 0.6, 0.5, 0.4, 0.3);                           // gun mantlet
+    part(turret, G.box, '#a89558', 0, 0.08, 0.6, 0.5, 0.4, 0.3);
     const gun = new THREE.Group();
     part(gun, G.cyl, sand, 0, 0, 0, 0.15, 2.3, 0.15, { rx: Math.PI / 2 });
-    part(gun, G.box, '#3a3a3a', 0, -0.09, 2.3, 0.26, 0.18, 0.3);                           // muzzle brake
-    const flash = part(gun, G.ball, '#fff', 0, 0, 2.7, 0.6, 0.6, 0.9, { mat: glow('#ffe27a', '#ffb000') });
+    part(gun, G.box, '#3a3a3a', 0, -0.09, 2.3, 0.26, 0.18, 0.3);
+    const flash = part(gun, G.ball, '#fff', 0, 0, 2.8, 0.7, 0.7, 1.1, { mat: new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffb000', emissiveIntensity: 3 }) });
     flash.castShadow = false;
     gun.position.set(0, 0.28, 0.7);
     turret.add(gun);
-    part(turret, G.cyl, '#8f7f4c', -0.3, 0.55, -0.4, 0.4, 0.12, 0.4);                      // hatch
-    part(turret, G.ball, '#f2c9a0', -0.3, 0.8, -0.4, 0.28, 0.28, 0.28);                    // the commander
-    part(turret, G.ball, '#4a5a3a', -0.3, 0.9, -0.4, 0.32, 0.18, 0.32);                    // helmet
+    part(turret, G.cyl, '#8f7f4c', -0.3, 0.55, -0.4, 0.4, 0.12, 0.4);
+    part(turret, G.ball, '#f2c9a0', -0.3, 0.8, -0.4, 0.28, 0.28, 0.28);
+    part(turret, G.ball, '#4a5a3a', -0.3, 0.9, -0.4, 0.32, 0.18, 0.32);
     turret.position.y = 0.85;
     tank.add(turret);
-    tank.position.set(-3, 0.1, 4.6);
-    tank.rotation.y = -0.4;
+    tank.position.set(0, 0.1, 4.6);
     g.add(tank);
-    const smoke = [];
-    for (let i = 0; i < 5; i++) {
-      const m = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({ color: '#d8d4cc', transparent: true, opacity: 0, depthWrite: false }));
-      m.visible = false; tank.add(m); smoke.push(m);
+
+    // soldiers marching up and down
+    const squad = [];
+    for (let i = 0; i < 4; i++) {
+      const p = new THREE.Group();
+      part(p, G.cyl, '#5e6b45', 0, 0, 0, 0.36, 0.6, 0.36);
+      part(p, G.ball, '#f2c9a0', 0, 0.78, 0, 0.32, 0.32, 0.32);
+      part(p, G.ball, '#4a5a3a', 0, 0.88, 0, 0.36, 0.2, 0.36);
+      part(p, G.box, '#333', 0.2, 0.25, 0, 0.06, 0.6, 0.06, { rx: 0.3 });
+      g.add(p);
+      squad.push(p);
     }
 
-    animations.push((t, dt) => {
-      // jet: parked for 17 seconds, then a 33 second flight
-      const p = (t % 50) / 50, f = p < 0.35 ? 0 : (p - 0.35) / 0.65, u = f * f * (3 - 2 * f);
+    animations.push((t, dt, night) => {
+      // runway jet
+      const p = (t % 50) / 50, f = p < 0.06 ? 0 : (p - 0.06) / 0.94, u = f * 0.5 + f * f * (3 - 2 * f) * 0.5;
       const at = curve.getPointAt(u), tan = curve.getTangentAt(Math.min(u, 0.999));
-      pivot.position.copy(at);
-      look.lookAt(ahead.copy(at).add(tan), at, upY);
-      pivot.quaternion.setFromRotationMatrix(look);
+      aim(solo, at, tan);
       const head = Math.atan2(tan.x, tan.z);
       let turn = head - lastHead; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
       lastHead = head;
-      roll += (Math.max(-0.75, Math.min(0.75, -turn / Math.max(dt, 0.001) * 0.9)) - roll) * Math.min(1, dt * 3);
-      bank.rotation.z = roll;
-      const flying = at.y > 0.6;
-      gear.visible = at.y < 3;
-      fire.visible = f > 0 && f < 0.97;
-      fire.material.emissiveIntensity = 2.2;
-      fire.scale.y = 1.4 + Math.sin(t * 40) * 0.25;
-      // contrail
-      puffT += dt;
-      if (flying && puffT > 0.06) {
-        puffT = 0;
-        const q = puffs[puffI++ % puffs.length];
-        q.life = 0; q.m.visible = true;
-        q.m.position.copy(at).addScaledVector(tan, -2.6);
-      }
-      for (const q of puffs) {
-        if (q.life > 2.5) { q.m.visible = false; continue; }
-        q.life += dt;
-        q.m.scale.setScalar(0.35 + q.life * 0.6);
-        q.m.material.opacity = 0.7 * (1 - q.life / 2.5);
-      }
-      // tank
-      const tp = t % 20;
-      turret.rotation.y = tp < 15 ? Math.sin(t * 0.5) * 0.8 : turret.rotation.y * 0.95;
-      const kick = tp > 17 ? Math.exp(-(tp - 17) * 6) : 0;
-      gun.position.z = 0.7 - kick * 0.35;
-      flash.visible = tp > 17 && tp < 17.12;
-      flash.material.emissiveIntensity = 3;
-      smoke.forEach((m, i) => {
-        const life = tp - 17 - i * 0.05;
-        m.visible = life > 0 && life < 2;
-        if (!m.visible) return;
-        m.position.set(Math.sin(turret.rotation.y) * (3 + life * 0.6 + i * 0.2), 1.1 + life * 0.5, Math.cos(turret.rotation.y) * (3 + life * 0.6 + i * 0.2));
-        m.scale.setScalar(0.4 + life * 0.7);
-        m.material.opacity = 0.6 * (1 - life / 2);
+      roll += (Math.max(-0.8, Math.min(0.8, -turn / Math.max(dt, 0.001) * 0.9)) - roll) * Math.min(1, dt * 3);
+      solo.bank.rotation.z = roll;
+      solo.gear.visible = at.y < 3;
+      solo.fire.visible = f > 0 && f < 0.98;
+      solo.fire.scale.y = 1.4 + Math.sin(t * 40) * 0.3;
+      if (at.y > 0.6 && Math.random() < dt * 18) puff(tmpV.copy(at).addScaledVector(tan, -2.6), '#ffffff', 0.35, 2.2);
+
+      // display team, with a barrel roll every 12 seconds
+      const th = t * 0.17, rollT = t % 12, spin = rollT < 1.6 ? (rollT / 1.6) * Math.PI * 2 : 0;
+      team.forEach(({ jet, c, back, side }, k) => {
+        const a = th + back * 0.05, r = R2 + side * 2.6;
+        const at2 = tmpV.set(C.x + Math.cos(a) * r, ALT + back * 0.6 + Math.sin(t * 0.8) * 1.5, C.z + Math.sin(a) * r);
+        const tan2 = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+        aim(jet, at2, tan2);
+        jet.bank.rotation.z = -0.5 + spin;
+        jet.fire.scale.y = 1.4 + Math.sin(t * 40 + k) * 0.3;
+        jet.gear.visible = false;
+        if (Math.random() < dt * 22) puff(at2.clone().addScaledVector(tan2, -2.6), c, 0.5, 2.6);
       });
-      // tower and windsock
-      radar.rotation.y = t * 1.6;
-      beacon.material.emissiveIntensity = Math.sin(t * 3) > 0.6 ? 2.5 : 0.1;
+
+      // helicopter
+      const ha = t * 0.45;
+      heliPivot.position.set(Math.cos(ha) * 5.5, 9 + Math.sin(t * 1.1) * 0.8, -4 + Math.sin(ha) * 5.5);
+      heliPivot.rotation.y = -ha;           // nose along the circle
+      heli.rotation.x = 0.15;
+      heli.rotation.z = -0.15;
+      rotor.rotation.y += dt * 30;
+      tailRotor.rotation.x += dt * 40;
+
+      // tank: drive back and forth, turn at the ends, aim at the lead jet
+      const tx = Math.sin(t * 0.32) * 3.6, vx = Math.cos(t * 0.32);
+      tank.position.x = tx;
+      const want = vx > 0 ? Math.PI / 2 : -Math.PI / 2;
+      tank.rotation.y += (want - tank.rotation.y) * Math.min(1, dt * 2.5);
+      const lead = team[0].jet.pivot.position, d = tmpV.copy(lead).sub(tank.position);
+      turret.rotation.y = Math.atan2(d.x, d.z) - tank.rotation.y;
+      gun.rotation.x = -Math.min(0.5, Math.atan2(d.y, Math.hypot(d.x, d.z)));
+      const fp = t % 4, kick = Math.exp(-fp * 7);
+      gun.position.z = 0.7 - kick * 0.4;
+      flash.visible = fp < 0.1;
+      if (fp < dt * 1.5) {
+        const yaw = turret.rotation.y + tank.rotation.y;
+        for (let k = 0; k < 4; k++) puff(tmpV.set(tank.position.x + Math.sin(yaw) * (3.4 + k * 0.4), 1.5 + k * 0.25, tank.position.z + Math.cos(yaw) * (3.4 + k * 0.4)), '#d8d4cc', 0.6, 1.6);
+      }
+
+      // soldiers
+      const sp = (t * 0.25) % 2, dir = sp < 1 ? 1 : -1, sx = sp < 1 ? -4.3 + sp * 8.6 : 4.3 - (sp - 1) * 8.6;
+      squad.forEach((m, i) => {
+        m.position.set(sx - dir * i * 0.75, 0.1 + Math.abs(Math.sin(t * 8 + i)) * 0.08, 3.3);
+        m.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      });
+
+      // puffs
+      puffs.forEach((q, i) => {
+        if (q.life > q.max) { if (q.life < 50) { q.life = 99; puffMesh.setMatrixAt(i, NONE); } return; }
+        q.life += dt;
+        const k = q.life / q.max, sz = (q.size + q.life * 0.7) * (1 - k * k);
+        puffMesh.setMatrixAt(i, pm.compose(q.pos, pq, pscl.setScalar(Math.max(0, sz))));
+      });
+      puffMesh.instanceMatrix.needsUpdate = true;
+
+      // lights
+      radar.rotation.y = t * 2;
+      beacon.material.emissiveIntensity = Math.sin(t * 4) > 0.5 ? 3 : 0.2;
+      edgeLights.forEach(({ m, i }) => m.emissiveIntensity = 0.3 + night + ((Math.floor(t * 8) % 10) === i ? 3 : 0));
+      lights.forEach(({ pv, m, i }) => {
+        pv.rotation.x = Math.PI + Math.sin(t * 0.6 + i * 2) * 0.45;
+        pv.rotation.z = Math.cos(t * 0.45 + i * 1.3) * 0.45;
+        m.opacity = 0.04 + night * 0.16;
+      });
       sock.rotation.y = Math.sin(t * 0.7) * 0.4;
       sock.rotation.z = Math.sin(t * 2.3) * 0.08;
     });
