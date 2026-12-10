@@ -341,6 +341,41 @@ function car(color, kind) {
   }
   return c;
 }
+// a patrol car: white with a blue stripe and a light bar (its lights are in userData.lights, for flashing)
+function policeCar() {
+  const c = car('#f4f6fa');
+  for (const s of [-1, 1]) part(c, G.box, '#24407a', s * 0.505, 0.28, 0, 0.02, 0.16, 1.9);
+  part(c, G.box, '#24407a', 0, 0.16, 1.06, 1.02, 0.12, 0.12);
+  part(c, G.box, '#222', 0, 0.9, -0.05, 0.72, 0.06, 0.22);
+  const light = (x, color, emissive) => part(c, G.box, color, x, 0.96, -0.05, 0.32, 0.12, 0.2,
+    { mat: new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0 }) });
+  c.userData.lights = [light(-0.18, '#ff3030', '#ff0000'), light(0.18, '#3060ff', '#2050ff')];
+  return c;
+}
+// a police officer: navy uniform, a peaked cap and a gold badge
+function officer(shirt = '#24407a') {
+  const p = figure(shirt, '#e0b48c', '#2a1a10');
+  part(p, G.cyl, '#1b2c55', 0, 0.9, 0, 0.36, 0.14, 0.36);
+  part(p, G.box, '#111', 0, 0.9, 0.17, 0.26, 0.03, 0.14);
+  part(p, G.box, '#d9b23a', 0, 0.97, 0.18, 0.08, 0.07, 0.02);
+  part(p, G.box, '#d9b23a', -0.1, 0.42, 0.18, 0.07, 0.07, 0.02);
+  return p;
+}
+// smoke from a chimney: puffs that rise, grow and fade, one after another
+function chimneySmoke(g, x, y, z, color = '#d9d9d9', n = 6) {
+  const puffs = [];
+  for (let k = 0; k < n; k++) {
+    const m = new THREE.Mesh(G.ball, new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.6, roughness: 1, flatShading: true }));
+    g.add(m);
+    puffs.push(m);
+  }
+  animations.push(t => puffs.forEach((m, k) => {
+    const p = (t * 0.25 + k / n) % 1;
+    m.position.set(x + Math.sin(k * 2.1 + t * 0.3) * 0.3 + p * 0.8, y + p * 3.2, z);
+    m.scale.setScalar(0.4 + p * 1.1);
+    m.material.opacity = 0.6 * (1 - p);
+  }));
+}
 // the King's palace: a long pale-stone front with a columned centre and a balcony where the King waves,
 // the royal flag on the roof, black and gold railings, sentry boxes, guards in red coats and tall black hats, and a gold statue outside
 function palace(g) {
@@ -1075,9 +1110,51 @@ const BUILDERS = {
     for (const x of [-0.56, 0.56]) for (const z of [-0.65, 0.7]) part(amb, G.cyl, '#1a1a1a', x > 0 ? 0.62 : -0.42, 0.2, z, 0.4, 0.2, 0.4, { rz: Math.PI / 2 });
     const red = part(amb, G.box, '#f00', -0.2, 1.3, 0.3, 0.35, 0.12, 0.2, { mat: new THREE.MeshStandardMaterial({ color: '#ff3030', emissive: '#ff0000', emissiveIntensity: 0 }) });
     const blue = part(amb, G.box, '#00f', 0.2, 1.3, 0.3, 0.35, 0.12, 0.2, { mat: new THREE.MeshStandardMaterial({ color: '#3060ff', emissive: '#2050ff', emissiveIntensity: 0 }) });
-    amb.position.set(3.7, 0, 2.6);
-    amb.rotation.y = -0.4;
+    amb.position.set(5.2, 0, 3.4);
+    amb.rotation.y = 0;
     g.add(amb);
+    // two wings: the wards on the left with a red cross on the roof, the emergency department on the right
+    for (const s of [-1, 1]) {
+      part(g, G.box, '#eceff2', s * 4.9, 0, -0.6, 4.4, 3.6, 3.6);
+      part(g, G.box, '#4fb3c9', s * 4.9, 1.65, -0.6, 4.44, 0.18, 3.64);
+      part(g, G.box, '#d8dde3', s * 4.9, 3.6, -0.6, 4.6, 0.25, 3.8);
+      for (const x of [-1.3, 0, 1.3]) part(g, G.box, '#000', s * 4.9 + x, 2.35, 1.21, 0.9, 0.8, 0.05, { mat: glow('#8fb6d3') });
+      for (const z of [-1.6, 0.4]) part(g, G.box, '#000', s * 7.11, 2.35, z, 0.05, 0.8, 0.9, { mat: glow('#8fb6d3') });
+    }
+    for (const x of [-6.2, -4.9, -3.6]) part(g, G.box, '#000', x, 0.75, 1.21, 0.9, 0.8, 0.05, { mat: glow('#8fb6d3') });
+    const crossM = glow('#ff4d4d', '#ff2020');
+    part(g, G.box, '#c9cdd2', -4.9, 3.85, 0.2, 0.12, 0.6, 0.12);
+    part(g, G.box, '#fff', -4.9, 4.4, 0.2, 0.38, 1.3, 0.14, { mat: crossM });
+    part(g, G.box, '#fff', -4.9, 4.86, 0.2, 1.3, 0.38, 0.14, { mat: crossM });
+    part(g, G.box, '#000', 5.2, 0, 1.21, 1.8, 1.9, 0.05, { mat: glow('#bfe7fb', '#e8f6ff') });
+    part(g, G.box, '#e03a3a', 5.2, 2.1, 2.0, 3.2, 0.2, 1.6);
+    for (const x of [3.75, 6.65]) part(g, G.cyl, '#d8dde3', x, 0, 2.65, 0.14, 2.1, 0.14);
+    board(g, signTexture(['EMERGENCY'], '#e03a3a', '#ffffff'), 5.2, 2.3, 2.7, 2.6, 0.55, '#b52a2a');
+    board(g, signTexture(['HOSPITAL'], '#ffffff', '#e03a3a'), 0, 1.8, 3.27, 2.3, 0.5, '#d8dde3');
+    // a garden in front of the wards: flower beds, a bench, and a patient out in a wheelchair with a nurse
+    for (const [x, c] of [[-6.2, '#ff8fb8'], [-3.6, '#ffd34f']]) {
+      part(g, G.box, '#7a5638', x, 0, 2.2, 1.6, 0.3, 0.8);
+      for (const k of [-0.5, 0, 0.5]) part(g, G.ball, c, x + k, 0.3, 2.2, 0.45, 0.35, 0.45);
+    }
+    part(g, G.box, '#7a5638', -4.9, 0.35, 3.6, 1.4, 0.1, 0.45);
+    part(g, G.box, '#7a5638', -4.9, 0.45, 3.82, 1.4, 0.4, 0.06);
+    for (const x of [-5.5, -4.3]) part(g, G.box, '#555', x, 0, 3.6, 0.08, 0.35, 0.4);
+    const chair = new THREE.Group();
+    for (const s of [-1, 1]) part(chair, G.cyl, '#26313c', s > 0 ? 0.32 : -0.24, 0.3, 0, 0.6, 0.06, 0.6, { rz: Math.PI / 2 });
+    part(chair, G.box, '#8a94a6', 0, 0.42, 0, 0.5, 0.06, 0.5);
+    part(chair, G.box, '#8a94a6', 0, 0.42, -0.24, 0.5, 0.55, 0.06);
+    const patient = figure('#9fd0f0', '#f2c9a0', '#8a5a3a');
+    patient.scale.setScalar(0.85);
+    patient.position.set(0, 0.35, 0.02);
+    chair.add(patient);
+    chair.position.set(-2.4, 0, 4.4);
+    chair.rotation.y = 0.5;
+    g.add(chair);
+    const nurse2 = figure('#7fc7ea', '#e0b48c', '#2a1a10');
+    part(nurse2, G.box, '#fff', 0, 0.98, 0, 0.26, 0.1, 0.12);
+    nurse2.position.set(-2.75, 0, 3.8);
+    nurse2.rotation.y = 0.5;
+    g.add(nurse2);
     const nurse = figure('#7fc7ea', '#c98c5a', '#2a1a10');
     part(nurse, G.box, '#fff', 0, 0.98, 0, 0.26, 0.1, 0.12);
     nurse.position.set(-0.9, 0, 2.9);
@@ -1090,24 +1167,109 @@ const BUILDERS = {
     });
   },
   rocket(g) {
-    part(g, G.cyl, '#8a8f99', 0, 0, 0, 6, 0.5, 6);
+    // the launch pad: a rocket beside a red launch tower whose arms swing back before lift-off, fuel tanks,
+    // a mission control building with a dome, a big dish that turns, astronauts, and smoke rolling out at launch
+    const PX = -1.8, PZ = -0.8;
+    part(g, G.cyl, '#8a8f99', PX, 0, PZ, 7, 0.5, 7);
+    part(g, G.cyl, '#6d727c', PX, 0.5, PZ, 3.4, 0.06, 3.4);
+    for (const a of [0.8, 2.35, 3.9, 5.5]) part(g, G.box, '#3a3d44', PX + Math.cos(a) * 1.4, 0.5, PZ + Math.sin(a) * 1.4, 0.4, 0.5, 0.4, { ry: -a });
     const r = new THREE.Group();
     part(r, G.cyl, '#f2f2f2', 0, 0, 0, 1.6, 6, 1.6);
+    part(r, G.cyl, '#26313c', 0, 1.6, 0, 1.62, 0.25, 1.62);
+    part(r, G.cyl, '#26313c', 0, 5.2, 0, 1.62, 0.18, 1.62);
     part(r, G.cone, '#e03a3a', 0, 6, 0, 1.6, 2.2, 1.6);
     part(r, G.ball, '#4fc1e9', 0, 4.3, 0.75, 0.6, 0.6, 0.3);
+    part(r, G.box, '#e03a3a', 0, 2.3, 0.79, 0.25, 2.2, 0.04);
     for (let i = 0; i < 3; i++) part(r, G.box, '#e03a3a', Math.cos(i * 2.09) * 0.9, 0, Math.sin(i * 2.09) * 0.9, 0.12, 1.6, 0.9, { ry: -i * 2.09 });
     const flame = part(r, G.cone, '#ffb547', 0, -1.2, 0, 1.1, 1.4, 1.1, { mat: glow('#ffb547', '#ff7a00'), rx: Math.PI });
     flame.position.y = 0;
-    r.position.y = 0.5;
+    r.scale.setScalar(1.3);
+    r.position.set(PX, 0.56, PZ);
     g.add(r);
+    // the launch tower, with two arms that hold the rocket until launch
+    const TX = PX + 2.7, tred = '#c8372d';
+    for (const dx of [-0.7, 0.7]) for (const dz of [-0.7, 0.7]) part(g, G.box, tred, TX + dx, 0.5, PZ + dz, 0.16, 12, 0.16);
+    for (let y = 2; y <= 12; y += 1.5) {
+      for (const dz of [-0.7, 0.7]) part(g, G.box, tred, TX, y, PZ + dz, 1.56, 0.1, 0.1);
+      for (const dx of [-0.7, 0.7]) part(g, G.box, tred, TX + dx, y, PZ, 0.1, 0.1, 1.56);
+      if (y < 12) part(g, G.box, tred, TX - 0.7, y, PZ + 0.72, 0.07, 2.05, 0.07, { rz: -0.75 });
+    }
+    part(g, G.box, '#555', TX, 12.5, PZ, 2, 0.15, 2);
+    part(g, G.cyl, '#999', TX, 12.65, PZ, 0.06, 1.6, 0.06);
+    const beacon = part(g, G.ball, '#f00', TX, 14.3, PZ, 0.3, 0.3, 0.3, { mat: glow('#ff5050', '#ff2020') });
+    const arms = [6.0, 9.2].map(y => {
+      const a = new THREE.Group();
+      part(a, G.box, '#8a8f99', -0.5, 0, -0.25, 1.0, 0.3, 0.5);
+      a.position.set(TX - 0.7, y, PZ);
+      g.add(a);
+      return a;
+    });
+    // two fuel tanks on legs, piped to the pad
+    for (const z of [PZ - 1.9, PZ + 1.0]) {
+      part(g, G.ball, '#f4f4f4', PX - 5.4, 1.0, z, 2.2, 2.2, 2.2);
+      for (const [dx, dz] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) part(g, G.cyl, '#8a8f99', PX - 5.4 + dx, 0, z + dz, 0.12, 1.3, 0.12);
+    }
+    part(g, G.box, '#8a8f99', PX - 3.9, 0.15, PZ - 0.45, 1.8, 0.2, 0.2);
+    // mission control, with a dome and a sign, and the big dish
+    part(g, G.box, '#f2f2f2', 5.6, 0, -1.6, 4.4, 2.8, 3.6);
+    part(g, G.box, '#fff', 5.6, 1.1, 0.21, 4.0, 1.0, 0.06, { mat: glow('#7fd4f5', '#5fe0ff') });
+    part(g, G.box, '#26313c', 5.6, 0, 0.21, 1.0, 0.9, 0.05);
+    part(g, G.ball, '#e8e8e8', 6.6, 2.6, -2.3, 1.8, 1.8, 1.8);
+    board(g, signTexture(['MISSION CONTROL'], '#1c2747', '#ffffff'), 5.0, 2.8, 0.0, 3.2, 0.6, '#1c2747');
+    part(g, G.cyl, '#cfd3da', 5.6, 0, 3.4, 0.6, 1.5, 0.6);
+    const yoke = new THREE.Group();
+    yoke.position.set(5.6, 1.5, 3.4);
+    const dish = new THREE.Group();
+    part(dish, G.cone, '#f4f4f4', 0, 0.9, 0, 2.6, 0.7, 2.6, { rx: Math.PI });
+    part(dish, G.cyl, '#8a8f99', 0, 0.8, 0, 0.06, 1.1, 0.06);
+    part(dish, G.ball, '#8a8f99', 0, 1.9, 0, 0.22, 0.22, 0.22);
+    dish.rotation.x = 0.55;
+    yoke.add(dish);
+    g.add(yoke);
+    // astronauts walking out to the tower
+    const astros = [[2.0, 2.6], [2.8, 3.1]].map(([x, z], k) => {
+      const a = figure('#f4f4f4', '#f4f4f4', null);
+      part(a, G.ball, '#f4f4f4', 0, 0.78, 0, 0.44, 0.44, 0.44);
+      part(a, G.ball, '#d9b23a', 0, 0.8, 0.12, 0.3, 0.22, 0.24, { mat: mat('#d9b23a', { metalness: 0.7, roughness: 0.2 }) });
+      part(a, G.box, '#cfd3da', 0, 0.3, -0.22, 0.28, 0.36, 0.14);
+      a.position.set(x, 0, z);
+      a.rotation.y = -2.4;
+      if (k) arm(a, '#f4f4f4').rotation.z = 2.6;
+      g.add(a);
+      return a;
+    });
+    board(g, signTexture(['FOLLOPOLIS', 'SPACE CENTER'], '#1c2747', '#ffd34f'), -1.8, 0.9, 4.4, 3.2, 0.9, '#26313c');
+    for (const x of [-3.3, -0.3]) part(g, G.box, '#26313c', x, 0, 4.4, 0.12, 0.95, 0.12);
+    // smoke that rolls out across the pad at lift-off
+    const smoke = [];
+    for (let k = 0; k < 14; k++) {
+      const m = new THREE.Mesh(G.ball, new THREE.MeshStandardMaterial({ color: '#eeeeee', transparent: true, opacity: 0, roughness: 1, flatShading: true }));
+      m.visible = false;
+      g.add(m);
+      smoke.push(m);
+    }
     // the rocket lifts off for a few seconds every minute
     animations.push(t => {
       const p = (t % 60) / 60;
       const lift = p > 0.85 ? Math.pow((p - 0.85) / 0.15, 2) * 60 : 0;
-      r.position.y = 0.5 + lift;
+      r.position.y = 0.56 + lift;
       flame.visible = p > 0.82;
       flame.scale.y = 1.4 + Math.sin(t * 30) * 0.3;
       flame.material.emissiveIntensity = 2;
+      const swing = p > 0.74 ? Math.min(1, (p - 0.74) / 0.05) : p < 0.05 ? 1 - p / 0.05 : 0;
+      arms.forEach(a => { a.rotation.y = -swing * 1.4; });
+      beacon.material.emissiveIntensity = Math.sin(t * 3) > 0.6 ? 2.5 : 0.2;
+      yoke.rotation.y = t * 0.2;
+      const s = ((t % 60) - 49.2 + 60) % 60;
+      smoke.forEach((m, k) => {
+        m.visible = s < 16;
+        if (!m.visible) return;
+        const a = k / smoke.length * Math.PI * 2, d = Math.min(5, 1.6 + s * 0.45 * (0.7 + (k % 3) * 0.2));
+        m.position.set(PX + Math.cos(a) * d, 0.7 + (k % 3) * 0.4 + s * 0.06, PZ + Math.sin(a) * d);
+        m.scale.setScalar(0.8 + Math.min(s, 6) * 0.35);
+        m.material.opacity = 0.75 * (1 - s / 16);
+      });
+      astros.forEach((a, k) => { a.position.y = Math.abs(Math.sin(t * 4 + k)) * 0.05; });
     });
   },
   haunted(g) {
@@ -1154,12 +1316,79 @@ const BUILDERS = {
     for (const x of [-2.6, -1.2, 1.2, 2.6]) part(g, G.box, '#000', x, 1.2, 1.82, 0.8, 0.9, 0.05, { mat: glow('#9cc3dd') });
   },
   police(g) {
-    part(g, G.box, '#2f4f8f', 0, 0, 0, 5.2, 3.4, 4);
-    part(g, G.box, '#e7ebf3', 0, 3.4, 0, 5.5, 0.3, 4.3);
-    part(g, G.box, '#e7ebf3', 0, 2.2, 2.02, 3.2, 0.6, 0.05);
-    const red = part(g, G.box, '#f00', -0.5, 3.7, 0, 0.8, 0.4, 0.5, { mat: glow('#ff4040', '#ff0000') });
-    const blue = part(g, G.box, '#00f', 0.5, 3.7, 0, 0.8, 0.4, 0.5, { mat: glow('#4060ff', '#2050ff') });
-    animations.push(t => { const on = Math.sin(t * 8) > 0; red.material.emissiveIntensity = on ? 2 : 0.1; blue.material.emissiveIntensity = on ? 0.1 : 2; });
+    // a two-storey station of pale stone with a blue band, a porch with blue lamps and a POLICE sign, a gold badge,
+    // a garage wing, two patrol cars with their lights flashing, officers, a flag and a radio mast on the roof
+    const stone = '#ece6da', trim = '#d8d1c2', blue = '#24407a', navy = '#1b2c55', win = glow('#9cc4e4', '#ffe3a0');
+    part(g, G.box, '#c9c2b4', 0, 0, -1, 10.4, 0.35, 5.4);
+    part(g, G.box, stone, 0, 0.35, -1, 10, 4.6, 5);
+    part(g, G.box, blue, 0, 2.5, -1, 10.08, 0.4, 5.08);
+    part(g, G.box, trim, 0, 4.95, -1, 10.3, 0.25, 5.3);
+    part(g, G.box, stone, 0, 5.2, -1, 10.1, 0.4, 5.1);
+    part(g, G.box, '#9a9da3', 0, 5.21, -1, 9.5, 0.41, 4.5);
+    for (const x of [-4.1, -2.9, 2.9, 4.1]) for (const y of [1.0, 3.15]) {
+      part(g, G.box, '#fff', x, y, 1.51, 0.8, 1.1, 0.06, { mat: win });
+      part(g, G.box, trim, x, y - 0.1, 1.56, 0.95, 0.1, 0.14);
+    }
+    for (const z of [-2.6, -0.4]) for (const y of [1.0, 3.15]) part(g, G.box, '#fff', -5.01, y, z, 0.06, 1.1, 0.8, { mat: win });
+    for (const z of [-2.6, -0.4]) part(g, G.box, '#fff', 5.01, 3.15, z, 0.06, 1.1, 0.8, { mat: win });
+    // the porch, glass doors, the sign and two blue lamps
+    part(g, G.box, stone, 0, 0, 2.15, 3.6, 3.65, 1.3);
+    part(g, G.box, trim, 0, 3.65, 2.15, 3.8, 0.2, 1.45);
+    part(g, G.box, '#fff', 0, 0.3, 2.81, 1.6, 2.0, 0.05, { mat: glow('#bfe0f5', '#fff2c8') });
+    part(g, G.box, navy, 0, 0.3, 2.84, 0.06, 2.0, 0.03);
+    board(g, signTexture(['POLICE'], blue, '#ffffff'), 0, 2.5, 2.86, 2.9, 0.7, navy);
+    part(g, G.box, '#cfc8ba', 0, 0, 3.05, 3.4, 0.24, 0.5);
+    part(g, G.box, '#cfc8ba', 0, 0, 3.5, 3.4, 0.12, 0.4);
+    for (const s of [-1, 1]) {
+      part(g, G.cyl, navy, s * 1.45, 0, 3.3, 0.1, 2.1, 0.1);
+      part(g, G.box, '#fff', s * 1.45, 2.1, 3.3, 0.36, 0.42, 0.36, { mat: glow('#6f9bff', '#3d6dff') });
+      part(g, G.pyramid, navy, s * 1.45, 2.52, 3.3, 0.36, 0.2, 0.36);
+      // planters along the front
+      part(g, G.box, '#9a8f7e', s * 3.5, 0, 1.95, 2.0, 0.45, 0.6);
+      for (const k of [-0.6, 0, 0.6]) part(g, G.ball, '#4f9a45', s * 3.5 + k, 0.45, 1.95, 0.55, 0.45, 0.5);
+    }
+    // the badge above the porch
+    const gold = mat('#d9b23a', { metalness: 0.6, roughness: 0.35 });
+    part(g, G.cyl, '#d9b23a', 0, 4.35, 1.5, 1.0, 0.1, 1.0, { rx: Math.PI / 2, mat: gold });
+    part(g, G.cyl, blue, 0, 4.35, 1.6, 0.7, 0.05, 0.7, { rx: Math.PI / 2 });
+    part(g, G.cyl, '#d9b23a', 0, 4.35, 1.65, 0.3, 0.04, 0.3, { rx: Math.PI / 2, mat: gold });
+    // on the roof: the siren bar, a flag, air conditioners and a radio mast with a blinking light
+    const red = part(g, G.box, '#f00', -0.45, 5.62, 0.6, 0.8, 0.4, 0.5, { mat: glow('#ff4040', '#ff0000') });
+    const blueL = part(g, G.box, '#00f', 0.45, 5.62, 0.6, 0.8, 0.4, 0.5, { mat: glow('#4060ff', '#2050ff') });
+    part(g, G.cyl, '#ddd', -4.2, 5.6, 0.6, 0.08, 3.0, 0.08);
+    part(g, G.box, blue, -3.72, 7.9, 0.6, 0.9, 0.55, 0.04);
+    part(g, G.box, '#fff', -3.72, 8.1, 0.62, 0.9, 0.1, 0.04);
+    for (const x of [-1.8, 1.4]) part(g, G.box, '#b9bec6', x, 5.6, -2.5, 1.2, 0.6, 0.9);
+    part(g, G.cyl, '#8a94a6', 3.8, 5.6, -2.6, 0.12, 4.2, 0.12);
+    for (const y of [6.6, 7.6, 8.6]) part(g, G.box, '#8a94a6', 3.8, y, -2.6, 0.9, 0.06, 0.06);
+    const beacon = part(g, G.ball, '#f00', 3.8, 9.8, -2.6, 0.3, 0.3, 0.3, { mat: glow('#ff5050', '#ff2020') });
+    // the garage wing: one door open with a patrol car coming out, one shut
+    part(g, G.box, trim, 7.25, 0, -1.6, 4.3, 3.1, 4.2);
+    part(g, G.box, blue, 7.25, 2.4, -1.6, 4.36, 0.3, 4.26);
+    part(g, G.box, stone, 7.25, 3.1, -1.6, 4.4, 0.25, 4.3);
+    part(g, G.box, '#1d2026', 6.2, 0, 0.51, 1.8, 2.0, 0.05);
+    part(g, G.cyl, '#5d646e', 7.1, 2.0, 0.62, 0.26, 1.8, 0.26, { rz: Math.PI / 2 });
+    part(g, G.box, '#5d646e', 8.3, 0, 0.51, 1.7, 2.0, 0.05);
+    for (const y of [0.5, 1.0, 1.5]) part(g, G.box, '#48505a', 8.3, y, 0.55, 1.7, 0.05, 0.03);
+    const cars = [];
+    const c1 = policeCar(); c1.position.set(-3.4, 0, 4.5); c1.rotation.y = Math.PI / 2; g.add(c1); cars.push(c1);
+    const c2 = policeCar(); c2.position.set(6.2, 0, 2.3); g.add(c2); cars.push(c2);
+    // an officer at the door, and one waving the traffic through
+    const o1 = officer(); o1.position.set(-0.85, 0.24, 3.15); g.add(o1);
+    const o2 = officer(); o2.position.set(2.4, 0, 4.6); o2.rotation.y = -0.5; g.add(o2);
+    const wave = arm(o2, blue);
+    animations.push(t => {
+      const on = Math.sin(t * 8) > 0;
+      red.material.emissiveIntensity = on ? 2 : 0.1;
+      blueL.material.emissiveIntensity = on ? 0.1 : 2;
+      cars.forEach((c, k) => {
+        const o = Math.sin(t * 9 + k * 1.7) > 0;
+        c.userData.lights[0].material.emissiveIntensity = o ? 2.5 : 0;
+        c.userData.lights[1].material.emissiveIntensity = o ? 0 : 2.5;
+      });
+      beacon.material.emissiveIntensity = Math.sin(t * 3) > 0.6 ? 2.5 : 0.2;
+      wave.rotation.z = 2.3 + Math.sin(t * 3) * 0.5;
+    });
   },
   dragon(g) {
     part(g, G.ball, '#6b6259', 0, -1, 0, 9, 5, 7.5);
@@ -1544,21 +1773,83 @@ const BUILDERS = {
     });
   },
   tech(g) {
-    part(g, G.box, '#d7e3ee', 0, 0, 0, 5.4, 0.4, 4.2);
-    part(g, G.box, '#2c3e66', 0, 0.4, 0, 5, 4.4, 3.6);
-    for (let y = 0; y < 3; y++) for (let k = 0; k < 4; k++) part(g, G.box, '#fff', -1.75 + k * 1.17, 1.15 + y * 1.2, 1.82, 0.9, 0.8, 0.06, { mat: glow('#7fd4f5', '#5fe0ff') });
-    part(g, G.box, '#1c2747', 0, 4.8, 0, 5.2, 0.25, 3.8);
-    part(g, G.box, '#1c2747', 0, 5.05, 0.9, 3.4, 1.3, 0.2);
+    // a glass tower with the </> sign on top, a low white wing with a roof garden and a TECH HUB sign, a glass lobby,
+    // a spinning hologram globe on the plaza, people on laptops, and a little delivery robot driving up and down
+    const glass = '#2c3e66', frame = '#1c2747', white = '#eef2f6', win = glow('#7fd4f5', '#5fe0ff');
+    const TX = -2.2, TZ = -1.2;
+    part(g, G.box, '#d7e3ee', TX, 0, TZ, 5.2, 0.3, 4.6);
+    part(g, G.box, glass, TX, 0.3, TZ, 4.6, 9, 4, { mat: mat(glass, { roughness: 0.25, metalness: 0.4 }) });
+    for (let y = 0; y < 7; y++) for (let k = 0; k < 4; k++) part(g, G.box, '#fff', TX - 1.65 + k * 1.1, 1.0 + y * 1.18, TZ + 2.01, 0.85, 0.8, 0.06, { mat: win });
+    for (let y = 0; y < 7; y++) for (let k = 0; k < 3; k++) {
+      part(g, G.box, '#fff', TX - 2.31, 1.0 + y * 1.18, TZ - 1.2 + k * 1.2, 0.06, 0.8, 0.9, { mat: win });
+      if (y > 2) part(g, G.box, '#fff', TX + 2.31, 1.0 + y * 1.18, TZ - 1.2 + k * 1.2, 0.06, 0.8, 0.9, { mat: win });
+    }
+    for (let y = 0; y < 7; y++) for (let k = 0; k < 4; k++) part(g, G.box, '#fff', TX - 1.65 + k * 1.1, 1.0 + y * 1.18, TZ - 2.01, 0.85, 0.8, 0.06, { mat: win });
+    for (const x of [-0.7, 0.7]) part(g, G.box, white, TX + x, 0.3, TZ + 3.21, 0.08, 2.3, 0.05);
+    for (const dx of [-2.33, 2.33]) for (const dz of [-2.03, 2.03]) part(g, G.box, white, TX + dx, 0.3, TZ + dz, 0.16, 9.2, 0.16);
+    for (let y = 1; y < 8; y++) part(g, G.box, white, TX, 0.3 + y * 1.18 - 0.08, TZ + 2.03, 4.7, 0.08, 0.06);
+    part(g, G.box, frame, TX, 9.3, TZ, 4.8, 0.3, 4.2);
+    part(g, G.box, frame, TX, 9.6, TZ + 1.2, 3.4, 1.3, 0.2);
     // the sign says </>
-    const ink = glow('#7dffc8', '#4dffb4');
-    part(g, G.box, '#fff', -0.95, 5.65, 1.02, 0.6, 0.14, 0.06, { mat: ink, rz: 0.6 });
-    part(g, G.box, '#fff', -0.95, 5.36, 1.02, 0.6, 0.14, 0.06, { mat: ink, rz: -0.6 });
-    part(g, G.box, '#fff', 0.1, 5.3, 1.02, 0.14, 0.9, 0.06, { mat: ink, rz: -0.3 });
-    part(g, G.box, '#fff', 0.95, 5.65, 1.02, 0.6, 0.14, 0.06, { mat: ink, rz: -0.6 });
-    part(g, G.box, '#fff', 0.95, 5.36, 1.02, 0.6, 0.14, 0.06, { mat: ink, rz: 0.6 });
-    part(g, G.cyl, '#8a94a6', -1.8, 5.05, -1, 0.12, 2.4, 0.12);
-    const ping = part(g, G.ball, '#f00', -1.8, 7.5, -1, 0.4, 0.4, 0.4, { mat: glow('#ff6f91', '#ff3d77') });
-    animations.push(t => { ping.scale.setScalar(0.35 + Math.abs(Math.sin(t * 2)) * 0.2); });
+    const ink = glow('#7dffc8', '#4dffb4'), sy = 4.55, sz = TZ + 0.3;
+    part(g, G.box, '#fff', TX - 0.95, 5.65 + sy, 1.02 + sz, 0.6, 0.14, 0.06, { mat: ink, rz: 0.6 });
+    part(g, G.box, '#fff', TX - 0.95, 5.36 + sy, 1.02 + sz, 0.6, 0.14, 0.06, { mat: ink, rz: -0.6 });
+    part(g, G.box, '#fff', TX + 0.1, 5.3 + sy, 1.02 + sz, 0.14, 0.9, 0.06, { mat: ink, rz: -0.3 });
+    part(g, G.box, '#fff', TX + 0.95, 5.65 + sy, 1.02 + sz, 0.6, 0.14, 0.06, { mat: ink, rz: -0.6 });
+    part(g, G.box, '#fff', TX + 0.95, 5.36 + sy, 1.02 + sz, 0.6, 0.14, 0.06, { mat: ink, rz: 0.6 });
+    part(g, G.cyl, '#8a94a6', TX - 1.8, 9.6, TZ - 1, 0.12, 2.4, 0.12);
+    const ping = part(g, G.ball, '#f00', TX - 1.8, 12.05, TZ - 1, 0.4, 0.4, 0.4, { mat: glow('#ff6f91', '#ff3d77') });
+    // the glass lobby in front of the tower
+    part(g, G.box, '#fff', TX, 0.3, TZ + 2.6, 2.8, 2.3, 1.2, { mat: glow('#9fe3ff', '#d8f4ff') });
+    part(g, G.box, white, TX, 2.6, TZ + 2.7, 3.4, 0.15, 1.6);
+    part(g, G.box, frame, TX, 0.3, TZ + 3.21, 1.0, 1.8, 0.03);
+    // the low wing, joined to the tower by a glass link, with a garden on the roof
+    part(g, G.box, '#fff', 0.3, 0.3, -0.6, 0.6, 3.0, 2.6, { mat: glow('#9fe3ff', '#d8f4ff') });
+    part(g, G.box, white, 3.3, 0, -0.4, 5.6, 3.4, 4.4);
+    part(g, G.box, '#fff', 3.3, 0.5, 1.81, 5.2, 1.1, 0.06, { mat: win });
+    part(g, G.box, '#fff', 3.3, 2.0, 1.81, 5.2, 0.9, 0.06, { mat: win });
+    for (const x of [1.0, 2.15, 3.3, 4.45, 5.6]) part(g, G.box, white, x, 0.5, 1.84, 0.1, 2.5, 0.06);
+    part(g, G.box, '#6fae4f', 3.3, 3.4, -0.4, 5.3, 0.15, 4.1);
+    for (const [x, z] of [[1.6, -1.8], [4.9, -1.8], [3.3, -0.6]]) {
+      part(g, G.cyl, '#7a5638', x, 3.55, z, 0.15, 0.6, 0.15);
+      part(g, G.ball, '#4f9a45', x, 3.95, z, 1.0, 0.9, 1.0);
+    }
+    for (const x of [0.9, 5.7]) part(g, G.box, '#cfd6de', x, 3.55, 1.4, 0.8, 0.5, 0.5);
+    board(g, signTexture(['TECH HUB'], frame, '#7dffc8'), 3.3, 3.55, 1.55, 3.0, 0.75, frame);
+    // the plaza: a hologram globe that turns, and people on laptops
+    part(g, G.cyl, frame, 2.2, 0, 4.2, 1.4, 0.55, 1.4);
+    part(g, G.cyl, '#fff', 2.2, 0.55, 4.2, 1.5, 0.05, 1.5, { mat: glow('#5fe0ff', '#5fe0ff') });
+    const globe = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({ color: '#5fe0ff', wireframe: true }));
+    globe.position.set(2.2, 1.6, 4.2);
+    globe.scale.setScalar(1.5);
+    g.add(globe);
+    const core = part(g, G.ball, '#fff', 2.2, 1.6, 4.2, 0.7, 0.7, 0.7, { mat: glow('#9ff0ff', '#5fe0ff') });
+    core.castShadow = false;
+    for (const [x, z, ry, shirt] of [[0.4, 4.6, 0.6, '#ff8a5b'], [3.9, 4.5, -0.5, '#8cd17d']]) {
+      const p = figure(shirt);
+      part(p, G.box, '#c9cdd2', 0, 0.48, 0.24, 0.36, 0.03, 0.26);
+      part(p, G.box, '#26313c', 0, 0.5, 0.36, 0.36, 0.24, 0.02, { rx: -0.3 });
+      p.position.set(x, 0, z);
+      p.rotation.y = ry;
+      g.add(p);
+    }
+    // a delivery robot: a little white box on wheels with glowing eyes and an orange flag
+    const bot = new THREE.Group();
+    part(bot, G.box, '#f4f6fa', 0, 0.12, 0, 0.5, 0.42, 0.62);
+    for (const x of [-0.27, 0.27]) for (const z of [-0.2, 0.2]) part(bot, G.cyl, '#26313c', x > 0 ? 0.33 : -0.21, 0.12, z, 0.24, 0.12, 0.24, { rz: Math.PI / 2 });
+    for (const x of [-0.1, 0.1]) part(bot, G.ball, '#fff', x, 0.42, 0.31, 0.09, 0.09, 0.04, { mat: glow('#5fe0ff', '#5fe0ff') });
+    part(bot, G.cyl, '#555', -0.18, 0.54, -0.22, 0.03, 0.8, 0.03);
+    part(bot, G.box, '#ff8a2b', -0.1, 1.15, -0.22, 0.18, 0.13, 0.02);
+    bot.position.set(0, 0, 5.6);
+    g.add(bot);
+    animations.push(t => {
+      ping.scale.setScalar(0.35 + Math.abs(Math.sin(t * 2)) * 0.2);
+      globe.rotation.y = t * 0.6;
+      core.scale.setScalar(0.65 + Math.sin(t * 3) * 0.06);
+      const a = t * 0.25;
+      bot.position.x = Math.sin(a) * 5.2;
+      bot.rotation.y = Math.cos(a) > 0 ? Math.PI / 2 : -Math.PI / 2;
+    });
   },
   airbase(g) {
     // runway: dark strip, centre dashes, white stripes at both ends
@@ -1968,11 +2259,94 @@ const BUILDERS = {
     });
   },
   workshop(g) {
-    roofHouse(g, '#a07a55', '#5b4636', 4.6, 3, 3.6);
-    part(g, G.box, '#5b4636', 0, 0, 1.82, 1.6, 2, 0.05);
-    part(g, G.box, '#7a5a48', 1.5, 3, -0.8, 0.6, 2.6, 0.6);
-    part(g, G.box, '#c9a67a', -3, 0, 1, 1.2, 1, 1.2);
-    part(g, G.box, '#c9a67a', -3, 1, 1, 1, 0.8, 1, { ry: 0.4 });
+    // a brick workshop with three gables to the front and a gear turning on the middle one, the big door rolled up
+    // and the lights on inside, a forklift bringing crates out, a carpenter hammering at a bench, a timber shed and a smoking chimney
+    const brick = '#b5563c', trim = '#e8dcc6', roof = '#4b4f57', win = glow('#ffe2a8', '#ffcf70');
+    part(g, G.box, '#8f8a80', 0, 0, -1, 9.6, 0.3, 5.6);
+    part(g, G.box, brick, 0, 0.3, -1, 9, 3.4, 5);
+    for (const x of [-3, 0, 3]) {
+      part(g, G.prism, brick, x, 3.7, -1, 5.0, 1.3, 3 / 1.155, { ry: Math.PI / 2 });
+      for (const s of [-1, 1]) part(g, G.box, roof, x + s * 0.75, 4.3, -1, 2.15, 0.12, 5.4, { rz: -s * 0.714 });
+      part(g, G.box, '#fff', x + 0.78, 4.4, -1, 1.3, 0.04, 4.2, { rz: -0.714, mat: glow('#bfe7fb', '#ffe0a0') });
+    }
+    part(g, G.box, trim, 0, 3.62, -1, 9.1, 0.12, 5.1);
+    // the round windows in the outer gables, and the gear on the middle one
+    for (const x of [-3, 3]) part(g, G.cyl, '#fff', x, 4.2, 1.5, 0.7, 0.06, 0.7, { rx: Math.PI / 2, mat: win });
+    const gold = mat('#d9b23a', { metalness: 0.6, roughness: 0.35 });
+    const gear = new THREE.Group();
+    part(gear, G.cyl, '#d9b23a', 0, 0, 0, 0.8, 0.1, 0.8, { rx: Math.PI / 2, mat: gold });
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * Math.PI * 2;
+      part(gear, G.box, '#d9b23a', Math.cos(a) * 0.46, Math.sin(a) * 0.46 - 0.09, 0.05, 0.18, 0.18, 0.1, { rz: a, mat: gold });
+    }
+    part(gear, G.cyl, '#3a3030', 0, 0, 0.02, 0.25, 0.12, 0.25, { rx: Math.PI / 2 });
+    gear.position.set(0, 4.22, 1.52);
+    g.add(gear);
+    // the big door, rolled up, with the lights on inside
+    part(g, G.box, '#2a2622', 0, 0.3, 1.51, 3, 2.7, 0.05);
+    part(g, G.box, '#fff', 0, 2.55, 1.45, 2.6, 0.12, 0.05, { mat: glow('#ffe2a0', '#ffd27a') });
+    part(g, G.cyl, '#6b6f78', 1.65, 3.05, 1.62, 0.32, 3.3, 0.32, { rz: Math.PI / 2 });
+    for (const x of [-1.6, 1.6]) part(g, G.box, trim, x, 0.3, 1.55, 0.18, 2.75, 0.1);
+    for (const x of [-3.2, 3.2]) {
+      part(g, G.box, '#fff', x, 1.1, 1.51, 1.3, 1.3, 0.06, { mat: win });
+      part(g, G.box, trim, x, 1.0, 1.56, 1.5, 0.12, 0.14);
+      part(g, G.box, trim, x, 1.1, 1.53, 0.08, 1.3, 0.08);
+    }
+    // the chimney, smoking
+    part(g, G.box, brick, 3.6, 3.7, -3.0, 0.8, 3.2, 0.8);
+    part(g, G.box, '#3a3030', 3.6, 6.9, -3.0, 0.95, 0.2, 0.95);
+    chimneySmoke(g, 3.6, 7.2, -3.0);
+    // the timber shed on the left, stacked with planks
+    for (const x of [-5.3, -7.5]) for (const z of [-3.2, 0.8]) part(g, G.box, '#6b4a35', x, 0, z, 0.18, x < -6 ? 2.2 : 2.7, 0.18);
+    part(g, G.box, roof, -6.4, 2.45, -1.2, 2.9, 0.12, 4.7, { rz: -0.2 });
+    for (let k = 0; k < 6; k++) part(g, G.box, k % 2 ? '#d9b27c' : '#c99f68', -6.4, 0.05 + k * 0.2, -1.2, 1.7, 0.18, 3.8);
+    // the forklift, bringing a crate out of the door and going back for another
+    const lift = new THREE.Group();
+    part(lift, G.box, '#f2b632', 0, 0.2, -0.2, 0.9, 0.55, 1.2);
+    part(lift, G.box, '#3a3a40', 0, 0.75, -0.55, 0.9, 0.35, 0.4);
+    for (const x of [-0.4, 0.4]) for (const z of [-0.6, 0.15]) part(lift, G.box, '#3a3a40', x, 0.75, z, 0.06, 0.9, 0.06);
+    part(lift, G.box, '#f2b632', 0, 1.65, -0.22, 0.9, 0.06, 0.85);
+    for (const x of [-0.42, 0.42]) for (const z of [-0.6, 0.3]) part(lift, G.cyl, '#1a1a1a', x > 0 ? 0.5 : -0.34, 0.15, z, 0.32, 0.16, 0.32, { rz: Math.PI / 2 });
+    for (const x of [-0.3, 0.3]) part(lift, G.box, '#3a3a40', x, 0.05, 0.45, 0.08, 1.7, 0.08);
+    const forks = new THREE.Group();
+    for (const x of [-0.22, 0.22]) part(forks, G.box, '#3a3a40', x, 0, 0.35, 0.1, 0.04, 0.7);
+    const crate = part(forks, G.box, '#c98b4a', 0, 0.05, 0.4, 0.75, 0.6, 0.7);
+    forks.position.set(0, 0.25, 0.5);
+    lift.add(forks);
+    const driver = figure('#3b6ea5');
+    driver.scale.setScalar(0.8);
+    driver.position.set(0, 0.55, -0.2);
+    lift.add(driver);
+    lift.position.set(0, 0, 2.0);
+    g.add(lift);
+    // a carpenter hammering at a bench, with a vice and a saw
+    part(g, G.box, '#8a6240', 3.2, 0.8, 3.6, 2.2, 0.12, 0.9);
+    for (const x of [2.2, 4.2]) for (const z of [3.25, 3.95]) part(g, G.box, '#6b4a35', x, 0, z, 0.1, 0.8, 0.1);
+    part(g, G.box, '#c99f68', 3.4, 0.92, 3.6, 1.2, 0.08, 0.3);
+    part(g, G.box, '#555b66', 2.4, 0.92, 3.5, 0.3, 0.25, 0.3);
+    part(g, G.cyl, '#c9cdd2', 4.0, 1.2, 3.6, 0.55, 0.03, 0.55, { rx: Math.PI / 2, mat: mat('#c9cdd2', { metalness: 0.7, roughness: 0.3 }) });
+    const carp = figure('#c4572f', '#d9a77c', '#6b4a35');
+    part(carp, G.box, '#f2b632', 0, 0.92, 0, 0.36, 0.1, 0.36);
+    carp.position.set(3.3, 0, 4.4);
+    carp.rotation.y = Math.PI;
+    g.add(carp);
+    const hammer = arm(carp, '#c4572f');
+    part(hammer, G.box, '#6b4a35', 0, 0.38, 0.0, 0.05, 0.05, 0.32);
+    part(hammer, G.box, '#555', 0, 0.36, 0.16, 0.16, 0.12, 0.1);
+    // crates, barrels and the sign out front
+    for (const [x, y, z, ry] of [[5.4, 0, 2.4, 0.2], [5.4, 0.85, 2.4, 0.6], [6.3, 0, 2.9, -0.3], [5.6, 0, 0.6, 0]]) part(g, G.box, '#c98b4a', x, y, z, 0.85, 0.85, 0.85, { ry });
+    for (const [x, z] of [[-3.4, 2.2], [-4.0, 2.7]]) part(g, G.cyl, '#3d6fa8', x, 0, z, 0.6, 0.9, 0.6);
+    for (const x of [-4.6, -2.6]) part(g, G.box, '#5b4636', x, 0, 4.6, 0.12, 1.1, 0.12);
+    board(g, signTexture(['WORKSHOP'], '#3b2a20', '#ffd34f'), -3.6, 1.0, 4.6, 2.4, 0.7, '#5b4636');
+    animations.push(t => {
+      gear.rotation.z = t * 0.8;
+      hammer.rotation.x = 1.0 + 1.2 * Math.abs(Math.sin(t * 4));
+      // out of the door with a crate, put it down, and back in for the next one (every 12 seconds)
+      const p = (t % 12) / 12, out = 0.5 - Math.cos(p * Math.PI * 2) * 0.5;
+      lift.position.z = 1.4 + out * 1.9;
+      crate.visible = p < 0.5;
+      forks.position.y = 0.25 + (p < 0.45 ? 0.3 : 0);
+    });
   },
 };
 
@@ -1980,7 +2354,8 @@ const buildPick = [];   // building parts that can be clicked
 const buildings = {};   // type id -> { pos, label }
 // the middle of each building's footprint (x, z), measured from where its builder starts drawing
 const FOOTPRINT_MID = { stadium: [0.1, 0.1], rink: [-0.2, 0.55], carmeet: [-0.85, 0], press: [0, 0.2], airbase: [1, -0.5], farm: [2.1, 0.1],
-  hospital: [0.85, 0.8], castle: [0, 2.55], stage: [0, 1.7], townhall: [0.7, 1.65], workshop: [-0.6, 0] };
+  hospital: [0, 1.15], castle: [0, 2.55], stage: [0, 1.7], townhall: [0.7, 1.65], workshop: [-0.5, 0.45], police: [2.1, 0.7],
+  tech: [0.65, 1.2], rocket: [-0.25, 0.35] };
 JOB_TYPES.forEach(type => {
   if (!isActive(type.id)) return;
   // each workplace stands in its own district block, facing the street that leads to the town square
