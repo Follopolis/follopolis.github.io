@@ -8,6 +8,10 @@ window.CITY_DATA = {
    "text": "Ten Instagram requests came true: a daily car meet, an ice rink, the Steelers stadium, the Follopolis Times newspaper, a horse farm, a hospital, a Prime Minister in a Kerala-style mansion, a Vice President in a kebab costume, a 5-star general, a B-2 Spirit and a radar plane over the Air Base 🏗️"
   },
   {
+   "day": 7,
+   "text": "From YouTube: a King of Follopolis in a royal palace with guards 👑, a secret agent who never leaves the President's side, a soccer star at the stadium, and a piano on the roof of Starsong Space Agency 🎹"
+  },
+  {
    "day": 6,
    "text": "From Instagram: a mansion that throws a party every day for everyone 🎉, and the Air Base got a President"
   },
@@ -213,7 +217,7 @@ window.CITY_DATA = {
    "name": "auroraisthegoat",
    "job": "Phone shop owner",
    "joined": 6,
-   "comments": 1,
+   "comments": 2,
    "business": "Aurora Phones",
    "link": "https://www.youtube.com/@Auroraisthegoat",
    "home": 23,
@@ -223,11 +227,12 @@ window.CITY_DATA = {
    "name": "adhiraiyanagrawal",
    "job": "Space agency founder",
    "joined": 6,
-   "comments": 1,
+   "comments": 2,
    "business": "Starsong Space Agency",
    "look": "rocket",
    "home": 24,
-   "plot": 4
+   "plot": 4,
+   "piano": true
   },
   {
    "name": "maha_m2k-b2x",
@@ -370,6 +375,27 @@ window.CITY_DATA = {
    "joined": 7,
    "comments": 0,
    "home": 43
+  },
+  {
+   "name": "aviizo",
+   "job": "King of Follopolis",
+   "joined": 7,
+   "comments": 1,
+   "home": 44
+  },
+  {
+   "name": "aaravrawat-m3u",
+   "job": "Secret agent and hacker, the President's most trusted",
+   "joined": 7,
+   "comments": 1,
+   "home": 45
+  },
+  {
+   "name": "manjusubramanyam9117",
+   "job": "Soccer star, best player in the league",
+   "joined": 7,
+   "comments": 1,
+   "home": 46
   }
  ]
 };

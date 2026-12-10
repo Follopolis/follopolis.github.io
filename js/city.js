@@ -255,6 +255,114 @@ function car(color, kind) {
   }
   return c;
 }
+// the King's palace: a long pale-stone front with a columned centre and a balcony where the King waves,
+// the royal flag on the roof, black and gold railings, sentry boxes, guards in red coats and tall black hats, and a gold statue outside
+function palace(g) {
+  const stone = '#ebe3cf', trim = '#d6ccb4', gold = '#d4af37', goldM = mat(gold, { metalness: 0.7, roughness: 0.3 });
+  part(g, G.box, '#e3d9bf', 0, 0, 2.4, 11, 0.16, 3.4);                                 // the forecourt
+  part(g, G.box, stone, 0, 0, -0.9, 9, 3.5, 3.4);                                     // main block
+  for (const s of [-1, 1]) part(g, G.box, stone, s * 4.0, 0, -0.6, 1.8, 3.8, 3.6);     // end pavilions
+  part(g, G.box, stone, 0, 0, -0.4, 3.0, 3.9, 3.0);                                   // centre
+  for (const [w, y, z] of [[9.1, 3.5, -0.9], [3.1, 3.9, -0.4]]) part(g, G.box, trim, 0, y, z, w, 0.12, z < -0.5 ? 3.5 : 3.1);
+  for (const s of [-1, 1]) part(g, G.box, trim, s * 4.0, 3.8, -0.6, 1.9, 0.12, 3.7);
+  // a stone balustrade along the roof
+  for (let x = -4.4; x <= 4.41; x += 0.4) if (Math.abs(x) > 1.6) part(g, G.box, trim, x, Math.abs(x) > 3.1 ? 3.92 : 3.62, Math.abs(x) > 3.1 ? 1.1 : 0.72, 0.1, 0.25, 0.1);
+  part(g, G.box, trim, 0, 4.02, 1.02, 3.0, 0.08, 0.1);
+  // windows on three floors, warm at night
+  const winM = glow('#7f93a8', '#ffe2a8');
+  for (const y of [0.35, 1.5, 2.6]) {
+    for (let x = -2.9; x <= 2.91; x += 0.58) if (Math.abs(x) > 1.6) part(g, G.box, '#000', x, y, 0.81, 0.32, y < 1 ? 0.62 : 0.55, 0.04, { mat: winM });
+    for (const s of [-1, 1]) for (const dx of [-0.45, 0.45]) part(g, G.box, '#000', s * 4.0 + dx, y, 1.21, 0.32, 0.55, 0.04, { mat: winM });
+    for (const x of [-0.95, 0.95]) part(g, G.box, '#000', x, y, 1.11, 0.32, 0.55, 0.04, { mat: winM });
+  }
+  part(g, G.box, '#3a2a20', 0, 0, 1.11, 0.7, 1.1, 0.04);
+  // the columned centre: a balcony on four columns, more columns above it, and a pediment with a gold crest
+  part(g, G.box, trim, 0, 1.25, 1.5, 2.6, 0.14, 0.9);
+  for (let x = -1.15; x <= 1.16; x += 0.25) part(g, G.box, '#f4efe2', x, 1.39, 1.92, 0.06, 0.3, 0.06);
+  part(g, G.box, trim, 0, 1.69, 1.92, 2.6, 0.05, 0.08);
+  part(g, G.box, '#b3121f', 0, 1.39, 1.5, 2.2, 0.01, 0.7);
+  for (const x of [-1.1, -0.37, 0.37, 1.1]) {
+    part(g, G.cyl, '#f4efe2', x, 0, 1.85, 0.2, 1.25, 0.2);
+    part(g, G.cyl, '#f4efe2', x, 1.4, 1.2, 0.2, 2.5, 0.2);
+  }
+  part(g, G.box, trim, 0, 3.9, 1.2, 3.0, 0.15, 0.4);
+  part(g, G.prism, stone, 0, 4.05, 1.2, 0.4, 0.75, 3.0, { ry: Math.PI / 2 });
+  part(g, G.ball, gold, 0, 4.3, 1.42, 0.3, 0.3, 0.08, { mat: goldM });
+  // the royal flag on the roof
+  part(g, G.cyl, '#d8dde3', 0, 3.9, -0.6, 0.08, 2.6, 0.08);
+  part(g, G.ball, gold, 0, 6.5, -0.6, 0.16, 0.16, 0.16, { mat: goldM });
+  const flag = new THREE.Group();
+  [['#b3121f', 0.35, 0.2], ['#ffd34f', 1.05, 0.2], ['#1d4e89', 0.35, -0.2], ['#b3121f', 1.05, -0.2]].forEach(([c, x, y]) => part(flag, G.box, c, x, y, 0, 0.7, 0.4, 0.04));
+  flag.position.set(0, 6.0, -0.6);
+  g.add(flag);
+  // the King on his balcony: a gold crown, a red robe with a white fur collar, waving
+  const king = citizens.find(c => workType(c)?.id === 'castle' && /\bking\b/i.test(c.job));
+  const k = figure('#b3121f', '#c98c5a', '#2a1a10');
+  part(k, G.cyl, '#f4f4f2', 0, 0.62, 0, 0.44, 0.1, 0.44);
+  part(k, G.cyl, '#8a0e18', 0, 0, -0.05, 0.46, 0.62, 0.4);
+  part(k, G.cyl, gold, 0, 0.98, 0, 0.3, 0.14, 0.3, { mat: goldM });
+  for (let i = 0; i < 5; i++) part(k, G.cone, gold, Math.cos(i * 1.257) * 0.13, 1.1, Math.sin(i * 1.257) * 0.13, 0.07, 0.12, 0.07, { mat: goldM });
+  part(k, G.ball, '#c8102e', 0, 1.12, 0.14, 0.06, 0.06, 0.06);
+  const kArm = arm(k, '#b3121f');
+  k.scale.setScalar(1.25);
+  k.position.set(0, 1.4, 1.55);
+  g.add(k);
+  g.userData.king = k;
+  if (king) board(g, signTexture(['THE KING\'S PALACE'], '#1c2747', '#ffd34f'), 0, 1.62, 4.16, 1.8, 0.36, gold);
+  // black railings with gold tips, gold gate posts, and the gates
+  for (let x = -5.4; x <= 5.41; x += 0.3) if (Math.abs(x) > 0.95) {
+    part(g, G.box, '#16161a', x, 0, 4.1, 0.05, 1.05, 0.05);
+    part(g, G.cone, gold, x, 1.05, 4.1, 0.08, 0.14, 0.08, { mat: goldM });
+  }
+  for (const s of [-1, 1]) {
+    part(g, G.box, '#16161a', s * 3.2, 0.95, 4.1, 4.5, 0.05, 0.05);
+    part(g, G.box, '#16161a', s * 3.2, 0.25, 4.1, 4.5, 0.05, 0.05);
+    part(g, G.box, stone, s * 0.95, 0, 4.1, 0.4, 1.9, 0.4);
+    part(g, G.ball, gold, s * 0.95, 2.05, 4.1, 0.32, 0.32, 0.32, { mat: goldM });
+    for (let i = 0; i < 4; i++) part(g, G.box, '#16161a', s * (0.2 + i * 0.2), 0, 4.1, 0.04, 1.6, 0.04);
+    part(g, G.box, '#16161a', s * 0.45, 1.55, 4.1, 0.7, 0.05, 0.05);
+    part(g, G.ball, gold, s * 0.45, 0.85, 4.12, 0.28, 0.28, 0.05, { mat: goldM });
+  }
+  part(g, G.box, '#16161a', 0, 2.05, 4.1, 2.3, 0.06, 0.06);
+  // sentry boxes with a guard standing still in front of each, and two more marching
+  const guard = () => {
+    const p = figure('#c8102e', '#f2c9a0', null);
+    part(p, G.box, '#16161a', 0, 0, 0, 0.4, 0.34, 0.4);
+    part(p, G.box, '#f4f4f2', 0, 0.52, 0, 0.4, 0.05, 0.4);
+    part(p, G.cyl, '#16161a', 0, 0.9, 0, 0.42, 0.6, 0.42);
+    part(p, G.box, '#16161a', 0.24, 0.3, 0.12, 0.04, 0.7, 0.04, { rz: -0.15 });
+    p.scale.setScalar(1.1);
+    g.add(p);
+    return p;
+  };
+  for (const s of [-1, 1]) {
+    part(g, G.box, '#2b3a2e', s * 2.4, 0.15, 2.6, 0.8, 1.6, 0.8);
+    part(g, G.box, '#1a1a1a', s * 2.4, 0.15, 2.95, 0.55, 1.3, 0.1);
+    part(g, G.pyramid, '#2b3a2e', s * 2.4, 1.75, 2.6, 1.0, 0.45, 1.0);
+    guard().position.set(s * 2.4, 0.15, 3.3);
+  }
+  const marchers = [guard(), guard()];
+  // a white marble statue in front with a gold figure on top
+  for (const [r, y, h] of [[1.7, 0, 0.25], [1.0, 0.25, 0.35], [0.55, 0.6, 0.55]]) part(g, G.cyl, '#f4f1ea', 0, y, 7.0, r, h, r);
+  part(g, G.cyl, '#5fb4e0', 0, 0.25, 7.0, 1.55, 0.02, 1.55, { mat: mat('#5fb4e0', { roughness: 0.15 }) });
+  const angel = new THREE.Group();
+  part(angel, G.cone, gold, 0, 0, 0, 0.4, 0.7, 0.4, { mat: goldM });
+  part(angel, G.ball, gold, 0, 0.75, 0, 0.22, 0.22, 0.22, { mat: goldM });
+  for (const s of [-1, 1]) part(angel, G.box, gold, s * 0.25, 0.55, -0.05, 0.4, 0.5, 0.04, { rz: s * 0.5, mat: goldM });
+  angel.position.set(0, 1.15, 7.0);
+  angel.scale.setScalar(0.75);
+  g.add(angel);
+  animations.push(t => {
+    flag.rotation.y = Math.sin(t * 2.2) * 0.25;
+    kArm.rotation.z = 2.4 + Math.sin(t * 4) * 0.45;
+    angel.rotation.y = t * 0.2;
+    marchers.forEach((m, i) => {
+      const s = i ? -1 : 1, ph = (t * 0.12) % 2, x = s * (1.4 + (ph < 1 ? ph : 2 - ph) * 3.3);
+      m.position.set(x, 0.15 + Math.abs(Math.sin(t * 5 + i)) * 0.04, 3.75);
+      m.rotation.y = (ph < 1 ? 1 : -1) * s * Math.PI / 2;
+    });
+  });
+}
 const BUILDERS = {
   stadium(g) {
     // a football field in black and gold, a crowd doing the wave, floodlights, and a pass that is always being thrown
@@ -374,6 +482,34 @@ const BUILDERS = {
       refArms.forEach((a, k) => { a.rotation.z = (k ? 1 : -1) * (td ? 3.0 : 0.2); });
       linemen.forEach(({ p: m, home, i }) => { m.position.x = (home ? -1.55 : -0.95) + (p > 0.2 && p < 0.5 ? (home ? 0.2 : -0.1) * Math.sin((p - 0.2) * 10 + i) : 0); });
     });
+    // the league's best soccer player, if someone asked for it: juggling a ball next to a gold trophy
+    if (citizens.some(c => workType(c)?.id === 'stadium' && /soccer/i.test(c.job))) {
+      const star = figure('#1d4e89', '#8a5a3a', '#111');
+      part(star, G.box, '#f4f4f2', 0, 0.02, 0, 0.38, 0.18, 0.38);
+      for (const x of [-0.1, 0.1]) part(star, G.box, '#f4f4f2', x, -0.2, 0, 0.1, 0.22, 0.1);
+      part(star, G.box, '#ffd34f', 0, 0.36, -0.185, 0.16, 0.2, 0.02);
+      star.scale.setScalar(1.2);
+      star.position.set(-6.1, 0.27, 2.9);
+      star.rotation.y = Math.PI / 2;
+      g.add(star);
+      g.userData.soccer = star;
+      const sb = new THREE.Group();
+      part(sb, G.ball, '#ffffff', 0, 0, 0, 0.3, 0.3, 0.3);
+      for (const [x, y, z] of [[0, 0.13, 0], [0.13, 0, 0], [-0.08, -0.08, 0.08], [0, 0, 0.14], [-0.1, 0.05, -0.1]]) part(sb, G.ball, '#111', x, y, z, 0.1, 0.1, 0.1);
+      g.add(sb);
+      part(g, G.box, '#f4f4ee', -6.1, 0, 1.5, 0.8, 0.9, 0.8);
+      part(g, G.cyl, gold, -6.1, 0.9, 1.5, 0.45, 0.12, 0.45, { mat: mat(gold, { metalness: 0.7, roughness: 0.3 }) });
+      part(g, G.cyl, gold, -6.1, 1.02, 1.5, 0.12, 0.35, 0.12, { mat: mat(gold, { metalness: 0.7, roughness: 0.3 }) });
+      part(g, G.cone, gold, -6.1, 1.95, 1.5, 0.55, 0.6, 0.55, { rx: Math.PI, mat: mat(gold, { metalness: 0.7, roughness: 0.3 }) });
+      for (const s of [-1, 1]) part(g, new THREE.TorusGeometry(0.14, 0.035, 6, 12, Math.PI), gold, -6.1 + s * 0.28, 1.7, 1.5, 1, 1, 1, { rz: -s * Math.PI / 2, mat: mat(gold, { metalness: 0.7, roughness: 0.3 }) });
+      part(g, G.ball, gold, -6.1, 2.1, 1.5, 0.3, 0.3, 0.3, { mat: mat(gold, { metalness: 0.7, roughness: 0.3 }) });
+      board(g, signTexture(['BEST PLAYER'], '#1d4e89', '#ffd34f'), -6.1, 0.25, 1.92, 0.9, 0.3, gold);
+      animations.push(t => {
+        const k = Math.abs(Math.sin(t * 3.2));
+        sb.position.set(-6.1, 0.4 + k * 0.9, 3.25);
+        sb.rotation.x = t * 6;
+      });
+    }
   },
   rink(g) {
     // an outdoor ice rink: boards, two goals, skaters gliding round the edge and a hockey game in the middle
@@ -901,6 +1037,8 @@ const BUILDERS = {
     animations.push(t => { ghost.position.y = 3 + Math.sin(t * 1.5) * 0.6; ghost.position.x = -2.6 + Math.sin(t * 0.7) * 0.8; });
   },
   castle(g) {
+    // when the city has a King, the castle is his royal palace instead
+    if (citizens.some(c => workType(c)?.id === 'castle' && /\bking\b/i.test(c.job))) return palace(g);
     part(g, G.box, '#b9b3a8', 0, 0, 0, 7, 3.4, 5.5);
     part(g, G.box, '#a8a196', 0, 0, 0, 3.4, 6, 3);
     part(g, G.pyramid, '#3f4a8a', 0, 6, 0, 3.8, 3, 3.4);
@@ -1472,6 +1610,25 @@ const BUILDERS = {
       p.position.set(3.4, 0.45, -2.5);
       g.add(p);
       g.userData.president = p;
+      // the President's secret agent: black suit, dark glasses, an earpiece, and a laptop with code on the screen
+      if (citizens.some(c => /secret agent|\bspy\b/i.test(c.job))) {
+        const sp = figure('#16161a', '#c98c5a', '#111');
+        part(sp, G.box, '#f4f4f2', 0, 0.38, 0.17, 0.1, 0.2, 0.02);
+        part(sp, G.box, '#111', 0, 0.79, 0.14, 0.3, 0.07, 0.09);
+        part(sp, G.box, '#d8dde3', -0.17, 0.55, 0.0, 0.02, 0.25, 0.02);
+        part(sp, G.box, '#2a2c32', 0, 0.36, 0.3, 0.42, 0.03, 0.3);
+        const scr = new THREE.MeshStandardMaterial({ color: '#0a1a0a', emissive: '#22ff66', emissiveIntensity: 0.8 });
+        part(sp, G.box, '#000', 0, 0.39, 0.45, 0.42, 0.28, 0.02, { rx: -0.35, mat: scr });
+        sp.scale.setScalar(1.1);
+        sp.position.set(2.2, 0.1, -2.15);
+        sp.rotation.y = 0.35;
+        g.add(sp);
+        g.userData.spy = sp;
+        animations.push(t => {
+          sp.rotation.y = 0.35 + Math.sin(t * 0.7) * 0.5 * (Math.sin(t * 0.23) > 0 ? 1 : 0);
+          scr.emissiveIntensity = 0.6 + Math.abs(Math.sin(t * 17)) * 0.4;
+        });
+      }
       part(g, G.cyl, '#d8dde3', 4.6, 0, -2.6, 0.1, 3.4, 0.1);
       part(g, G.ball, '#ffd34f', 4.6, 3.45, -2.6, 0.18, 0.18, 0.18);
       flag = new THREE.Group();
@@ -1890,6 +2047,48 @@ function shopLook(g, look) {
     });
   }
 }
+// a grand piano on a shop's roof (set "piano": true in data.js), with the owner playing and glowing notes and stars floating up
+function shopPiano(g, c) {
+  const pg = new THREE.Group(), black = mat('#141418', { roughness: 0.25, metalness: 0.2 });
+  part(pg, G.box, '#141418', 0, 0.45, 0, 0.95, 0.3, 1.2, { mat: black });
+  part(pg, G.cyl, '#141418', 0.12, 0.45, -0.55, 0.75, 0.3, 0.7, { mat: black });
+  part(pg, G.box, '#141418', -0.05, 0.75, -0.15, 0.9, 0.03, 1.15, { rx: 0.55, mat: black });
+  for (const [x, z] of [[-0.38, 0.5], [0.38, 0.5], [0.1, -0.7]]) part(pg, G.cyl, '#141418', x, 0, z, 0.09, 0.45, 0.09, { mat: black });
+  part(pg, G.box, '#f8f6ee', 0, 0.62, 0.68, 0.9, 0.05, 0.18);
+  for (let i = 0; i < 7; i++) if (i !== 2 && i !== 6) part(pg, G.box, '#111', -0.36 + i * 0.12, 0.66, 0.65, 0.05, 0.03, 0.1);
+  part(pg, G.box, '#5a3a22', 0, 0, 1.05, 0.6, 0.38, 0.3);
+  const player = figure('#3f5f8f', '#c98c5a', '#2a1a10');
+  player.position.set(0, 0.38, 1.05);
+  player.rotation.y = Math.PI;
+  pg.add(player);
+  const hands = [-1, 1].map(s => { const a = arm(player, '#3f5f8f', s * 0.17); a.rotation.x = 1.3; return a; });
+  pg.position.set(0.85, 4.05, -0.85);
+  pg.rotation.y = Math.PI / 2;
+  pg.scale.setScalar(0.95);
+  g.add(pg);
+  // the piano sits on a round stage above the sign, like a little planet with a glowing ring
+  part(g, G.cyl, '#3f5f8f', 0.85, 2.55, -0.85, 0.5, 1.4, 0.5);
+  part(g, G.cyl, '#26305c', 0.85, 3.85, -0.85, 2.0, 0.2, 2.0);
+  const ringM = glow('#9fd8ff', '#5fc8ff');
+  part(g, new THREE.TorusGeometry(1.0, 0.05, 6, 32).rotateX(Math.PI / 2), '#9fd8ff', 0.85, 3.95, -0.85, 1, 1, 1, { mat: ringM });
+  for (let i = 0; i < 8; i++) part(g, G.ball, '#fff', 0.85 + Math.cos(i * 0.785) * 1.0, 3.95, -0.85 + Math.sin(i * 0.785) * 1.0, 0.1, 0.1, 0.1, { mat: glow('#ffffff', '#ffe9a8') });
+  const notes = [0, 1, 2, 3, 4].map(i => {
+    const n = new THREE.Group(), m = glow(['#ffd36b', '#9fd8ff', '#ff9ad5', '#b7a6ff', '#ffffff'][i], ['#ffc400', '#5fc8ff', '#ff5fc0', '#9a80ff', '#ffffff'][i]);
+    if (i % 2) part(n, G.ball, '#fff', 0, 0, 0, 0.2, 0.2, 0.2, { mat: m });          // a little star
+    else { part(n, G.ball, '#fff', 0, 0, 0, 0.2, 0.15, 0.12, { mat: m }); part(n, G.box, '#fff', 0.08, 0, 0, 0.03, 0.35, 0.03, { mat: m }); }
+    g.add(n);
+    return { n, m, off: i / 5 };
+  });
+  animations.push(t => {
+    hands.forEach((h, i) => { h.rotation.x = 1.3 + Math.abs(Math.sin(t * 9 + i * 1.7)) * 0.25; });
+    notes.forEach(({ n, m, off }) => {
+      const k = (t * 0.25 + off) % 1;
+      n.position.set(0.85 + Math.sin(k * 6 + off * 9) * 0.6, 5.0 + k * 2.6, -0.85 + Math.cos(k * 5 + off * 7) * 0.4);
+      n.scale.setScalar(Math.sin(k * Math.PI) * 1.1);
+      m.emissiveIntensity = Math.max(m.emissiveIntensity, 0.8);
+    });
+  });
+}
 const shopAt = [];
 citizens.forEach(c => { if (c.business && c.plot != null) shopAt[c.plot] = c; });
 const plots = [];         // { n, x, z, owner, group }
@@ -1927,6 +2126,7 @@ for (let n = 0; n < SHOP_PLOTS; n++) {
     part(g, G.box, '#5a3a2a', 1.1, 2.5, -0.1, 0.12, 0.5, 0.12);
     board(g, signTexture([c.business], c.featured ? '#ffb547' : '#26305c', c.featured ? '#2a1a10' : '#fff8ee'), 0, 2.85, -0.1, 3.5, 1.1, tint);
     shopLook(g, c.look);
+    if (c.piano) shopPiano(g, c);
   } else {
     part(g, G.box, '#7a5638', 0, 0, 0, 0.14, 0.9, 0.14);
     board(g, signTexture(['YOUR SHOP', 'HERE'], '#fff8ee', '#c2185b'), 0, 0.85, 0, 1.9, 0.6, '#7a5638');
