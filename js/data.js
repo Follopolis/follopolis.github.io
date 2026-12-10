@@ -1,8 +1,12 @@
 // This file holds the whole city. Update it with admin.html, then replace this file.
 window.CITY_DATA = {
- "day": 7,
+ "day": 8,
  "highlight": null,
  "events": [
+  {
+   "day": 8,
+   "text": "Five more Instagram requests: Dr. Doom's iron fortress, a Crystal Palace for the Queen of the town, a Laser Base next to the Air Base, the city's biggest mechanic shop with a carbon-fiber Mustang Shelby out front, and an AI House where AI helps people learn ⚡"
+  },
   {
    "day": 7,
    "text": "Ten Instagram requests came true: a daily car meet, an ice rink, the Steelers stadium, the Follopolis Times newspaper, a horse farm, a hospital, a Prime Minister in a Kerala-style mansion, a Vice President in a kebab costume, a 5-star general, a B-2 Spirit and a radar plane over the Air Base 🏗️"
@@ -343,10 +347,11 @@ window.CITY_DATA = {
   },
   {
    "name": "markcameron68",
-   "job": "",
+   "job": "Queen of the town",
    "joined": 7,
-   "comments": 0,
-   "home": 39
+   "comments": 1,
+   "home": 39,
+   "house": "crystal"
   },
   {
    "name": "gahan_chintan",
@@ -357,24 +362,25 @@ window.CITY_DATA = {
   },
   {
    "name": "baby.glocc122",
-   "job": "",
+   "job": "Commander of the Laser Base",
    "joined": 7,
-   "comments": 0,
+   "comments": 2,
    "home": 41
   },
   {
    "name": "z7xq._",
-   "job": "",
+   "job": "Mechanic, owner of the biggest mechanic shop",
    "joined": 7,
-   "comments": 0,
+   "comments": 1,
    "home": 42
   },
   {
    "name": "husen_zhare",
-   "job": "",
+   "job": "Runs the AI House, where AI models help people learn",
    "joined": 7,
-   "comments": 0,
-   "home": 43
+   "comments": 1,
+   "home": 43,
+   "house": "ai"
   },
   {
    "name": "aviizo",
@@ -396,6 +402,14 @@ window.CITY_DATA = {
    "joined": 7,
    "comments": 1,
    "home": 46
+  },
+  {
+   "name": "_c7p",
+   "job": "Dr. Doom",
+   "joined": 8,
+   "comments": 1,
+   "home": 47,
+   "house": "doom"
   }
  ]
 };

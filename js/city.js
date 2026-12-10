@@ -116,7 +116,7 @@ const DISTRICTS = {
   rocket: [-2, 1], restaurant: [-1, 1], hospital: [0, 1], press: [1, 1], carmeet: [2, 1],
   bakery: [-1, 2], harbour: [0, 2], stage: [1, 2],
 };
-const OUTSKIRTS = { farm: -2, airbase: 2 };    // the column each stands in, out in the countryside
+const OUTSKIRTS = { farm: -2, laserbase: 1, airbase: 2 };    // the column each stands in, out in the countryside
 const HOME_XS = [-2, 2, -6, 6, -10, 10];       // where the six houses along one side of a block stand
 function makeLots(n) {
   const taken = new Set(['0,0', ...Object.values(DISTRICTS).map(b => b.join())]);
@@ -360,6 +360,73 @@ function officer(shirt = '#24407a') {
   part(p, G.box, '#d9b23a', 0, 0.97, 0.18, 0.08, 0.07, 0.02);
   part(p, G.box, '#d9b23a', -0.1, 0.42, 0.18, 0.07, 0.07, 0.02);
   return p;
+}
+// carbon fibre: a fine woven pattern, used on the Mustang
+const carbonMat = (() => {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 32;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#1c1d21'; x.fillRect(0, 0, 32, 32);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+    x.fillStyle = (i + j) % 2 ? '#45484f' : '#373a40';
+    if ((i + j) % 2) x.fillRect(i * 4, j * 4 + 1, 4, 2); else x.fillRect(i * 4 + 1, j * 4, 2, 4);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(5, 5);
+  tex.magFilter = THREE.NearestFilter;
+  return new THREE.MeshStandardMaterial({ map: tex, metalness: 0.15, roughness: 0.3 });
+})();
+// a Mustang Shelby in full carbon fibre, nose along +z: long hood with a power dome and vents, a fastback roof, a rear wing,
+// gloss black stripes, red brake calipers and three-bar tail lights that light up in sequence (userData.tail)
+function mustang() {
+  const c = new THREE.Group(), cf = { mat: carbonMat };
+  const glass = mat('#2a3445', { roughness: 0.1, metalness: 0.2 }), gloss = mat('#0d0e10', { metalness: 0.2, roughness: 0.12 });
+  const chrome = mat('#e2e6eb', { metalness: 0.35, roughness: 0.2 });
+  part(c, G.box, '#111', 0, 0.14, 0, 1.14, 0.3, 2.5, cf);                                    // body
+  part(c, G.box, '#111', 0, 0.1, 1.22, 1.16, 0.05, 0.16, cf);                                // front splitter
+  part(c, G.box, '#111', 0, 0.44, 0.62, 1.08, 0.05, 1.25, cf);                               // long hood
+  part(c, G.box, '#111', 0, 0.47, 0.6, 0.44, 0.07, 0.8, cf);                                 // power dome
+  for (const s of [-1, 1]) part(c, G.box, '#000', s * 0.36, 0.49, 0.78, 0.16, 0.01, 0.3, { mat: gloss });
+  part(c, G.box, '#000', 0, 0.47, 0.09, 0.94, 0.03, 0.5, { rx: 0.57, mat: glass });           // raked windshield
+  part(c, G.box, '#000', 0, 0.44, -0.42, 0.92, 0.27, 0.62, { mat: glass });                  // side glass
+  part(c, G.box, '#111', 0, 0.71, -0.42, 0.9, 0.05, 0.62, cf);                               // roof
+  part(c, G.box, '#000', 0, 0.6, -0.97, 0.9, 0.03, 0.55, { rx: -0.55, mat: glass });         // fastback
+  for (const s of [-1, 1]) part(c, G.box, '#111', s * 0.46, 0.44, -0.95, 0.04, 0.18, 0.5, cf);
+  part(c, G.box, '#111', 0, 0.44, -1.13, 1.1, 0.05, 0.25, cf);                               // trunk lip
+  // rear wing on two posts
+  for (const s of [-1, 1]) part(c, G.box, '#111', s * 0.32, 0.46, -1.12, 0.05, 0.2, 0.08, cf);
+  part(c, G.box, '#111', 0, 0.66, -1.14, 1.08, 0.04, 0.24, cf);
+  // gloss black stripes over the hood, roof and trunk, and a thin red line down each side
+  for (const s of [-1, 1]) {
+    part(c, G.box, '#000', s * 0.1, 0.541, 0.6, 0.1, 0.005, 0.8, { mat: gloss });
+    part(c, G.box, '#000', s * 0.1, 0.761, -0.42, 0.1, 0.005, 0.62, { mat: gloss });
+    part(c, G.box, '#000', s * 0.1, 0.491, -1.13, 0.1, 0.005, 0.25, { mat: gloss });
+    part(c, G.box, '#d81e1e', s * 0.572, 0.3, 0, 0.01, 0.035, 2.2);
+  }
+  // the face: a wide black grille, slim headlights
+  part(c, G.box, '#000', 0, 0.18, 1.25, 0.86, 0.18, 0.03, { mat: gloss });
+  for (let k = 0; k < 3; k++) part(c, G.box, '#333', 0, 0.22 + k * 0.045, 1.265, 0.8, 0.01, 0.01);
+  for (const s of [-1, 1]) part(c, G.box, '#fff', s * 0.4, 0.36, 1.24, 0.26, 0.05, 0.03, { mat: glow('#eef6ff', '#ffffff') });
+  // three-bar tail lights each side, quad exhausts, plate
+  const tail = [];
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+    const m = new THREE.MeshStandardMaterial({ color: '#7a0d0d', emissive: '#ff1a1a', emissiveIntensity: 0.3 });
+    part(c, G.box, '#f00', s * (0.17 + k * 0.1), 0.28, -1.255, 0.06, 0.14, 0.02, { mat: m });
+    tail.push(m);
+  }
+  for (const x of [-0.42, -0.3, 0.3, 0.42]) part(c, G.cyl, '#ccc', x, 0.16, -1.25, 0.08, 0.1, 0.08, { rx: Math.PI / 2, mat: chrome });
+  part(c, G.box, '#fbfbf6', 0, 0.2, -1.255, 0.3, 0.09, 0.02);
+  // wide wheels with dark rims and red calipers, side mirrors
+  for (const sx of [-1, 1]) for (const z of [-0.8, 0.82]) {
+    part(c, G.cyl, '#141414', sx > 0 ? 0.7 : -0.46, 0.24, z, 0.5, 0.24, 0.5, { rz: Math.PI / 2 });
+    part(c, G.cyl, '#3a3d44', sx > 0 ? 0.715 : -0.695, 0.24, z, 0.34, 0.02, 0.34, { rz: Math.PI / 2, mat: mat('#3a3d44', { metalness: 0.8, roughness: 0.3 }) });
+    part(c, G.box, '#d81e1e', sx * 0.725, 0.3, z + 0.06, 0.03, 0.1, 0.12);
+  }
+  for (const s of [-1, 1]) part(c, G.box, '#111', s * 0.56, 0.55, 0.15, 0.12, 0.07, 0.12, cf);
+  c.userData.tail = tail;
+  return c;
 }
 // smoke from a chimney: puffs that rise, grow and fade, one after another
 function chimneySmoke(g, x, y, z, color = '#d9d9d9', n = 6) {
@@ -851,6 +918,131 @@ const BUILDERS = {
       neon.forEach((m, i) => { m.opacity = 0.25 + night * 0.45 + Math.sin(t * 3 + i) * 0.05; });
       bulbs.forEach((m, i) => { m.emissiveIntensity = Math.max(m.emissiveIntensity, 0.3 + 0.3 * Math.sin(t * 2.5 + i)); });
     });
+
+    // the city's biggest mechanic shop, if someone owns one: an open garage behind the lot with a car up on a lift,
+    // a welder throwing sparks, a roller door, a giant chrome wrench on the roof, and the owner's carbon-fibre Mustang Shelby out front
+    const owner = citizens.find(c => workType(c)?.id === 'carmeet' && /mechanic/i.test(c.job));
+    if (owner) {
+      const wall = '#e9ecef', blue = '#2b4c7e', trim = '#3a3f47', chrome = mat('#e2e6eb', { metalness: 0.35, roughness: 0.2 });
+      const Z0 = -6.4, Z1 = -10, D = Z0 - Z1, ZC = (Z0 + Z1) / 2, H = 3.2;
+      part(g, G.box, '#5a5d63', 0, 0, (Z0 - 3.8) / 2, 10.4, 0.2, -3.8 - Z0);   // the apron between lot and garage
+      part(g, G.box, '#4a4d53', 0, 0, ZC, 10.4, 0.22, D);                         // the floor inside
+      part(g, G.box, wall, 0, 0.2, Z1 + 0.1, 10.4, H, 0.2);                       // back wall
+      for (const s of [-1, 1]) part(g, G.box, wall, s * 5.1, 0.2, ZC, 0.2, H, D);
+      part(g, G.box, wall, 0, 0.2 + H, ZC, 10.6, 0.2, D + 0.2);                  // roof
+      part(g, G.box, trim, 0, 0.4 + H, ZC, 10.7, 0.18, D + 0.3);
+      part(g, G.box, wall, 0, 2.5, Z0 - 0.1, 10.4, H + 0.2 - 2.3, 0.2);           // the header over the bays
+      part(g, G.box, blue, 0, 2.7, Z0 + 0.01, 10.42, 0.45, 0.04);
+      for (const x of [-1.7, 1.7]) part(g, G.box, wall, x, 0.2, Z0 - 0.1, 0.8, 2.3, 0.2);
+      for (const s of [-1, 1]) part(g, G.box, blue, s * 5.21, 2.7, ZC, 0.04, 0.45, D);
+      // lights under the roof in each bay
+      for (const x of [-3.4, 0, 3.4]) part(g, G.box, '#fff', x, 3.32, ZC, 1.8, 0.06, 0.5, { mat: glow('#f4f8ff', '#ffffff') });
+      // left bay: a car up on a two-post lift, a mechanic underneath looking up
+      for (const x of [-4.55, -2.25]) {
+        part(g, G.box, '#c8102e', x, 0.2, ZC, 0.22, 2.4, 0.22);
+        part(g, G.box, '#888', x + (x < -3.4 ? 0.5 : -0.5), 1.15, ZC, 1.0, 0.08, 0.14, { mat: chrome });
+      }
+      const lifted = car('#2f6fd6');
+      lifted.position.set(-3.4, 1.15, ZC);
+      g.add(lifted);
+      const under = figure('#24407a', '#c98c5a', '#111');
+      under.position.set(-3.1, 0.2, ZC + 0.6);
+      under.rotation.x = -0.4;
+      g.add(under);
+      // middle bay: an orange car with its hood up, and a welder throwing sparks at the front
+      const fixing = car('#ff7a1a');
+      fixing.position.set(0, 0.2, ZC - 0.2);
+      g.add(fixing);
+      part(g, G.box, '#ff7a1a', 0, 0.82, ZC + 0.75, 0.95, 0.04, 0.6, { rx: -1.1 });
+      const welder = figure('#3a3f47', '#f2c9a0', null);
+      part(welder, G.box, '#2a2a2a', 0, 0.68, 0.16, 0.34, 0.3, 0.06);
+      welder.position.set(0.55, 0.2, ZC + 1.35);
+      welder.rotation.y = -2.4;
+      welder.scale.set(1, 0.85, 1);
+      g.add(welder);
+      const SPK = 30, spos = new Float32Array(SPK * 3), svel = [];
+      for (let k = 0; k < SPK; k++) svel.push([0, 0, 0, 9]);
+      const sgeo = new THREE.BufferGeometry();
+      sgeo.setAttribute('position', new THREE.BufferAttribute(spos, 3));
+      const sparks = new THREE.Points(sgeo, new THREE.PointsMaterial({ color: '#ffcf5a', size: 0.12, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      sparks.frustumCulled = false;
+      g.add(sparks);
+      const weldAt = [0.3, 0.55, ZC + 1.05];
+      const weldLight = part(g, G.ball, '#fff', ...weldAt, 0.14, 0.14, 0.14, { mat: new THREE.MeshBasicMaterial({ color: '#cfe8ff' }) });
+      // right bay: a ribbed roller door, half way down
+      part(g, G.box, '#b9c0c9', 3.4, 1.1, Z0 - 0.05, 2.6, 1.4, 0.08, { mat: mat('#b9c0c9', { metalness: 0.5, roughness: 0.4 }) });
+      for (let k = 0; k < 7; k++) part(g, G.box, '#8f98a3', 3.4, 1.15 + k * 0.2, Z0 + 0.0, 2.6, 0.03, 0.03);
+      // a red tool chest and a tyre rack along the back wall
+      part(g, G.box, '#c8102e', 1.6, 0.2, Z1 + 0.5, 1.1, 1.0, 0.55);
+      for (let k = 0; k < 4; k++) part(g, G.box, '#888', 1.6, 0.35 + k * 0.22, Z1 + 0.78, 1.0, 0.03, 0.02, { mat: chrome });
+      for (let k = 0; k < 4; k++) part(g, G.cyl, '#1a1a1a', 4.6, 0.2 + k * 0.28, Z1 + 0.8, 0.8, 0.26, 0.8);
+      // outside: stacked tyres and oil drums
+      for (const [x, z, n] of [[-5.9, -6.9, 4], [-6.6, -7.6, 3], [-5.9, -8.4, 2]]) for (let k = 0; k < n; k++) {
+        part(g, G.cyl, '#1a1a1a', x, 0.2 + k * 0.28, z, 0.85, 0.26, 0.85);
+        part(g, G.cyl, '#555', x, 0.2 + k * 0.28 + 0.27, z, 0.4, 0.01, 0.4);
+      }
+      for (const [x, z, c] of [[-6.4, -9.2, '#2f6fd6'], [-5.7, -9.4, '#c8102e']]) {
+        part(g, G.cyl, c, x, 0.2, z, 0.6, 0.9, 0.6);
+        part(g, G.cyl, '#ddd', x, 0.5, z, 0.62, 0.04, 0.62);
+      }
+      // the sign and a giant chrome wrench on the roof
+      board(g, signTexture([owner.name.replace(/[._]+$/, '').toUpperCase() + ' GARAGE'], '#16161a', '#ffffff'), -1.4, H + 0.55, Z0 - 0.3, 5.2, 1.1, '#c8102e');
+      const wrench = new THREE.Group();
+      part(wrench, G.box, '#ccc', 0, 0, 0, 0.36, 2.5, 0.14, { mat: chrome });
+      part(wrench, new THREE.TorusGeometry(0.38, 0.14, 6, 14, Math.PI * 1.55), '#ccc', 0, 2.82, 0, 1, 1, 1, { rz: -Math.PI * 0.27, mat: chrome });
+      part(wrench, new THREE.TorusGeometry(0.26, 0.11, 6, 14), '#ccc', 0, -0.05, 0, 1, 1, 1, { mat: chrome });
+      wrench.position.set(3.4, H + 0.9, Z0 - 0.4);
+      wrench.rotation.z = -0.55;
+      g.add(wrench);
+
+      // the Mustang Shelby, full carbon fibre, on a lit display plinth beside the garage, angled towards the street
+      const SX = 7.0, SZ = -5.4;
+      part(g, G.cyl, '#26282d', SX, 0, SZ, 3.9, 0.3, 3.9);
+      const ringM = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.8 });
+      part(g, new THREE.TorusGeometry(1.93, 0.06, 6, 40).rotateX(Math.PI / 2), '#ff3b3b', SX, 0.3, SZ, 1, 1, 1, { mat: ringM });
+      const stang = mustang();
+      stang.scale.setScalar(1.2);
+      stang.position.set(SX, 0.32, SZ);
+      stang.rotation.y = 0.35;
+      g.add(stang);
+      g.userData.mustang = stang;
+      const spot = new THREE.Mesh(new THREE.CircleGeometry(1.8, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff4d6', transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false }));
+      spot.position.set(SX, 0.325, SZ);
+      g.add(spot);
+      // the owner: navy overalls, a red cap, a wrench in the hand he waves
+      const boss = figure('#24407a', '#c98c5a', null);
+      part(boss, G.cyl, '#c8102e', 0, 0.9, 0, 0.36, 0.13, 0.36);
+      part(boss, G.box, '#c8102e', 0, 0.9, 0.17, 0.3, 0.04, 0.18);
+      for (const s of [-1, 1]) part(boss, G.box, '#1b2c55', s * 0.09, 0.3, 0.17, 0.05, 0.32, 0.02);
+      const bossArm = arm(boss, '#24407a');
+      part(bossArm, G.box, '#ccc', 0, 0.42, 0, 0.07, 0.4, 0.05, { mat: chrome });
+      part(bossArm, new THREE.TorusGeometry(0.08, 0.03, 4, 10, Math.PI * 1.5), '#ccc', 0, 0.86, 0, 1, 1, 1, { mat: chrome });
+      boss.scale.setScalar(1.2);
+      boss.position.set(5.55, 0.1, -3.4);
+      boss.rotation.y = 0.4;
+      g.add(boss);
+      g.userData.mechanic = boss;
+      board(g, signTexture(['OWNER', '@' + owner.name], '#16161a', '#ffb547'), SX + 0.2, 0.1, -2.75, 1.5, 0.48, '#c8102e');
+      animations.push((t, dt, night) => {
+        bossArm.rotation.z = 2.3 + Math.sin(t * 3.5) * 0.45;
+        spot.material.opacity = 0.1 + night * 0.25;
+        // sparks: bursts while welding, which goes on and off
+        const on = Math.sin(t * 1.7) > -0.2;
+        weldLight.visible = on && Math.random() > 0.3;
+        for (let k = 0; k < SPK; k++) {
+          const v = svel[k];
+          if (v[3] > 0.7) {
+            if (!on) { spos[k * 3 + 1] = -5; continue; }
+            v[0] = (Math.random() - 0.3) * 2.5; v[1] = Math.random() * 2.2; v[2] = (Math.random() - 0.2) * 2.5; v[3] = Math.random() * 0.3;
+            spos[k * 3] = weldAt[0]; spos[k * 3 + 1] = weldAt[1]; spos[k * 3 + 2] = weldAt[2];
+          }
+          v[3] += dt; v[1] -= 9 * dt;
+          spos[k * 3] += v[0] * dt; spos[k * 3 + 1] = Math.max(0.22, spos[k * 3 + 1] + v[1] * dt); spos[k * 3 + 2] += v[2] * dt;
+        }
+        sgeo.attributes.position.needsUpdate = true;
+        stang.userData.tail.forEach((m, i) => { m.emissiveIntensity = ((t * 3) % 1) * 3 > (i % 3) ? 2 : 0.3; });
+      });
+    }
   },
   press(g) {
     // the Follopolis Times: a brick newspaper office, a printing press out front, and a paper boy on a bike
@@ -1851,6 +2043,215 @@ const BUILDERS = {
       bot.rotation.y = Math.cos(a) > 0 ? Math.PI / 2 : -Math.PI / 2;
     });
   },
+  laserbase(g) {
+    // next to the Air Base, and more advanced: a glowing pad under a shield dome, a laser fence, a command tower whose big
+    // cannon charges up and fires a beam into the sky, four turrets shooting laser bolts at practice drones, a hover tank,
+    // troopers with glowing visors, and the Commander on his platform
+    const steel = mat('#d3d8df', { metalness: 0.25, roughness: 0.35 }), dark = mat('#3b3f48', { metalness: 0.15, roughness: 0.45 });
+    const add = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+    const hex = new THREE.CylinderGeometry(0.5, 0.5, 1, 6).translate(0, 0.5, 0);
+    part(g, G.box, '#3a3f49', 0, 0, 0, 17, 0.15, 15, { mat: mat('#3a3f49', { roughness: 0.55, metalness: 0.1 }) });
+    const lineM = glow('#1d5f7a', '#3fe0ff');
+    for (let k = -3; k <= 3; k++) part(g, G.box, '#1d5f7a', k * 2.4, 0.15, 0, 0.06, 0.01, 14.6, { mat: lineM });
+    for (let k = -2; k <= 2; k++) part(g, G.box, '#1d5f7a', 0, 0.15, k * 2.8, 16.6, 0.01, 0.06, { mat: lineM });
+    // the laser fence: steel posts with red beams between them, a gap at the gate
+    const fenceM = add('#ff3b3b', 0.7), posts = [];
+    const X = 8.2, Z = 7.1;
+    for (let k = 0; k <= 8; k++) posts.push([-X + k * X / 4, -Z], [-X + k * X / 4, Z]);
+    for (let k = 1; k < 7; k++) posts.push([-X, -Z + k * Z / 3.5], [X, -Z + k * Z / 3.5]);
+    for (const [x, z] of posts) {
+      if (Math.abs(x) < 1.5 && z > 0) continue;
+      part(g, G.box, '#888', x, 0.15, z, 0.2, 1.4, 0.2, { mat: steel });
+      part(g, G.ball, '#ff3b3b', x, 1.6, z, 0.18, 0.18, 0.18, { mat: add('#ff5050', 0.95) });
+    }
+    const beam = (x1, z1, x2, z2, y) => {
+      const len = Math.hypot(x2 - x1, z2 - z1), m = new THREE.Mesh(G.box, fenceM);
+      m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+      m.scale.set(0.05, 0.05, len);
+      m.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+      g.add(m);
+    };
+    for (const y of [0.55, 1.05]) {
+      beam(-X, -Z, X, -Z, y); beam(-X, -Z, -X, Z, y); beam(X, -Z, X, Z, y);
+      beam(-X, Z, -1.5, Z, y); beam(1.5, Z, X, Z, y);
+    }
+    // the gate: two tall pylons with glowing tips and the sign between them
+    for (const s of [-1, 1]) {
+      part(g, hex, '#888', s * 1.9, 0.15, Z, 0.6, 2.8, 0.6, { mat: dark });
+      part(g, G.box, '#3fe0ff', s * 1.9, 0.6, Z + 0.28, 0.1, 2.0, 0.05, { mat: add('#3fe0ff', 0.9) });
+      part(g, G.cone, '#3fe0ff', s * 1.9, 2.95, Z, 0.4, 0.6, 0.4, { mat: new THREE.MeshStandardMaterial({ color: '#bff6ff', emissive: '#3fe0ff', emissiveIntensity: 1.5 }) });
+    }
+    board(g, signTexture(['LASER BASE'], '#101820', '#ff4f4f'), 0, 2.2, Z, 3.2, 0.75, '#3a3f47');
+
+    // the command tower, and the big cannon on top
+    part(g, hex, '#888', 0, 0.15, -2.6, 3.4, 1.3, 3.4, { mat: dark });
+    part(g, G.box, '#000', 0, 0.35, -1.15, 1.1, 0.9, 0.05, { mat: glow('#1d5f7a', '#7fe4ff') });
+    part(g, G.cyl, '#ccc', 0, 1.45, -2.6, 1.3, 4.6, 1.3, { mat: steel });
+    for (const y of [2.6, 3.9, 5.2]) part(g, G.cyl, '#3fe0ff', 0, y, -2.6, 1.42, 0.12, 1.42, { mat: new THREE.MeshStandardMaterial({ color: '#bff6ff', emissive: '#3fe0ff', emissiveIntensity: 1.2 }) });
+    part(g, hex, '#888', 0, 6.05, -2.6, 2.2, 0.5, 2.2, { mat: dark });
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + Math.PI / 6; part(g, G.box, '#000', Math.cos(a) * 0.93, 6.15, -2.6 + Math.sin(a) * 0.93, 0.5, 0.25, 0.04, { ry: -a + Math.PI / 2, mat: glow('#401010', '#ff5050') }); }
+    const cannon = new THREE.Group(), tilt = new THREE.Group();
+    cannon.position.set(0, 6.55, -2.6);
+    part(cannon, G.ball, '#888', 0, 0, 0, 1.2, 0.9, 1.2, { mat: steel });
+    tilt.rotation.x = 0.55;
+    tilt.position.y = 0.3;
+    part(tilt, G.cyl, '#888', 0, 0, 0, 0.42, 1.8, 0.42, { mat: dark });
+    for (const y of [0.5, 0.9, 1.3]) part(tilt, G.cyl, '#ccc', 0, y, 0, 0.55, 0.12, 0.55, { mat: steel });
+    const charge = part(tilt, G.ball, '#ff5050', 0, 1.85, 0, 0.35, 0.35, 0.35, { mat: add('#ff5050', 0.9) });
+    const bigBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 60, 8, 1, true).translate(0, 30, 0), add('#ff4040', 0.9));
+    const bigGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 60, 12, 1, true).translate(0, 30, 0), add('#ff2020', 0.25));
+    bigBeam.position.y = bigGlow.position.y = 1.85;
+    tilt.add(bigBeam, bigGlow);
+    cannon.add(tilt);
+    g.add(cannon);
+    g.userData.cannon = cannon;
+
+    // practice drones circling inside the dome, with a red light that flashes when a bolt hits
+    const drones = [0, 1].map(k => {
+      const d = new THREE.Group(), light = new THREE.MeshStandardMaterial({ color: '#ff8080', emissive: '#ff2020', emissiveIntensity: 1 });
+      part(d, G.box, '#333', 0, 0, 0, 0.5, 0.18, 0.5, { mat: dark });
+      for (const r of [0.785, -0.785]) part(d, G.box, '#555', 0, 0.06, 0, 1.3, 0.05, 0.08, { ry: r });
+      const props = [];
+      for (const [x, z] of [[-0.46, -0.46], [0.46, -0.46], [-0.46, 0.46], [0.46, 0.46]]) {
+        const p = part(d, G.box, '#bbb', x, 0.12, z, 0.5, 0.02, 0.06);
+        p.castShadow = false;
+        props.push(p);
+      }
+      part(d, G.ball, '#f00', 0, -0.1, 0, 0.2, 0.2, 0.2, { mat: light });
+      g.add(d);
+      return { d, props, light, hit: 0 };
+    });
+    // four turrets: a rotating head with twin barrels that follows a drone
+    const turrets = [[-6.2, -5.4], [6.2, -5.4], [-6.2, 1.6], [6.2, 1.6]].map(([x, z], k) => {
+      part(g, G.cyl, '#888', x, 0.15, z, 1.2, 0.6, 1.2, { mat: dark });
+      part(g, G.cyl, '#3fe0ff', x, 0.75, z, 1.25, 0.08, 1.25, { mat: new THREE.MeshStandardMaterial({ color: '#bff6ff', emissive: '#3fe0ff', emissiveIntensity: 1.2 }) });
+      part(g, G.cyl, '#ccc', x, 0.8, z, 0.5, 0.5, 0.5, { mat: steel });
+      const head = new THREE.Group();
+      head.position.set(x, 1.45, z);
+      part(head, G.box, '#ccc', 0, -0.25, -0.1, 0.8, 0.5, 0.8, { mat: steel });
+      for (const s of [-1, 1]) {
+        part(head, G.cyl, '#333', s * 0.2, 0, 0.1, 0.14, 0.9, 0.14, { rx: Math.PI / 2, mat: dark });
+        part(head, G.cyl, '#ff5050', s * 0.2, 0, 0.95, 0.16, 0.06, 0.16, { rx: Math.PI / 2, mat: add('#ff5050', 0.9) });
+      }
+      part(head, G.box, '#000', 0, -0.05, 0.31, 0.4, 0.12, 0.02, { mat: glow('#401010', '#ff5050') });
+      g.add(head);
+      const bolt = new THREE.Mesh(G.box, add('#ff5050', 1));
+      bolt.scale.set(0.09, 0.09, 0.9);
+      bolt.visible = false;
+      g.add(bolt);
+      return { head, bolt, k, target: drones[k % 2] };
+    });
+    // the hover tank: wedge-shaped, glowing blue underneath, a laser cannon on top, floating up and down as it patrols
+    const tank = new THREE.Group();
+    part(tank, G.box, '#2a2d35', 0, 0, 0, 1.8, 0.45, 2.8, { mat: dark });
+    part(tank, G.box, '#2a2d35', 0, 0.45, -0.2, 1.4, 0.3, 1.8, { mat: dark });
+    part(tank, G.box, '#2a2d35', 0, 0.1, 1.45, 1.6, 0.25, 0.4, { rx: -0.5, mat: dark });
+    for (const s of [-1, 1]) part(tank, G.box, '#3fe0ff', s * 0.91, 0.18, 0, 0.03, 0.08, 2.4, { mat: add('#3fe0ff', 0.9) });
+    const tTur = new THREE.Group();
+    tTur.position.set(0, 0.75, -0.3);
+    part(tTur, G.cyl, '#ccc', 0, 0, 0, 0.9, 0.3, 0.9, { mat: steel });
+    part(tTur, G.cyl, '#333', 0, 0.15, 0.4, 0.16, 1.5, 0.16, { rx: Math.PI / 2, mat: dark });
+    part(tTur, G.ball, '#ff5050', 0, 0.15, 1.95, 0.2, 0.2, 0.2, { mat: add('#ff5050', 0.95) });
+    tank.add(tTur);
+    const under = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.9).rotateX(-Math.PI / 2), add('#3fe0ff', 0.6));
+    under.position.y = -0.02;
+    tank.add(under);
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24).rotateX(-Math.PI / 2), add('#3fe0ff', 0.25));
+    g.add(tank, pool);
+    g.userData.hoverTank = tank;
+    // troopers: white armour, black helmets with a glowing red visor, two at the gate and two by the tower
+    const troopers = [[-2.7, 6.4, 0], [2.7, 6.4, 0], [-1.9, -0.4, 0], [1.9, -0.4, 0]].map(([x, z, r], k) => {
+      const p = figure('#e9edf2', '#e9edf2', null);
+      part(p, G.ball, '#1c1f26', 0, 0.82, 0, 0.36, 0.38, 0.36, { mat: mat('#1c1f26', { metalness: 0.6, roughness: 0.3 }) });
+      part(p, G.box, '#000', 0, 0.84, 0.15, 0.26, 0.07, 0.06, { mat: new THREE.MeshStandardMaterial({ color: '#ff8080', emissive: '#ff2020', emissiveIntensity: 1.5 }) });
+      part(p, G.box, '#333', 0.12, 0.2, 0.2, 0.08, 0.08, 0.55, { rx: -0.6 });
+      p.position.set(x, 0.15, z);
+      p.rotation.y = r;
+      g.add(p);
+      return p;
+    });
+    // the Commander: black armour with red shoulders and a glowing visor, on a lit platform with a sign
+    const commander = citizens.find(c => workType(c)?.id === 'laserbase');
+    part(g, hex, '#888', 3.6, 0.15, 3.0, 1.8, 0.45, 1.8, { mat: dark });
+    part(g, G.cyl, '#3fe0ff', 3.6, 0.6, 3.0, 1.85, 0.05, 1.85, { mat: add('#3fe0ff', 0.8) });
+    const cmd = figure('#1c1f26', '#c98c5a', '#111');
+    for (const s of [-1, 1]) part(cmd, G.ball, '#c8102e', s * 0.2, 0.55, 0, 0.18, 0.12, 0.2);
+    part(cmd, G.box, '#000', 0, 0.8, 0.15, 0.3, 0.07, 0.06, { mat: new THREE.MeshStandardMaterial({ color: '#bff6ff', emissive: '#3fe0ff', emissiveIntensity: 1.5 }) });
+    part(cmd, G.ball, '#ffd34f', -0.1, 0.42, 0.18, 0.08, 0.08, 0.03, { mat: glow('#ffd34f', '#ffcc33') });
+    const cmdArm = arm(cmd, '#1c1f26');
+    cmd.scale.setScalar(1.3);
+    cmd.position.set(3.6, 0.65, 3.0);
+    g.add(cmd);
+    g.userData.commander = cmd;
+    board(g, signTexture([commander ? 'COMMANDER' : 'COMMAND'], '#101820', '#3fe0ff'), 5.2, 0.15, 3.0, 1.5, 0.38, '#3a3f47');
+    // a satellite dish and a power core by the back fence
+    part(g, G.cyl, '#ccc', -5.0, 0.15, -6.0, 0.2, 1.6, 0.2, { mat: steel });
+    const dish = new THREE.Group();
+    dish.position.set(-5.0, 1.8, -6.0);
+    part(dish, new THREE.SphereGeometry(0.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 3), '#e9edf2', 0, 0, 0, 1, 1, 1, { rx: -Math.PI / 2 - 0.6, mat: mat('#e9edf2', { side: THREE.DoubleSide }) });
+    g.add(dish);
+    part(g, hex, '#888', 4.8, 0.15, -6.0, 1.4, 0.5, 1.4, { mat: dark });
+    const core = part(g, hex, '#3fe0ff', 4.8, 0.65, -6.0, 0.8, 1.6, 0.8, { mat: new THREE.MeshStandardMaterial({ color: '#bff6ff', emissive: '#3fe0ff', emissiveIntensity: 1.5, transparent: true, opacity: 0.85 }) });
+    part(g, hex, '#888', 4.8, 2.25, -6.0, 1.0, 0.25, 1.0, { mat: dark });
+    // the shield dome over everything
+    const domeM = add('#3fe0ff', 0.06);
+    domeM.side = THREE.DoubleSide;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(8.6, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), domeM);
+    dome.position.set(0, 0.15, -0.5);
+    g.add(dome);
+    const domeLines = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(8.6, 2)), new THREE.LineBasicMaterial({ color: '#3fe0ff', transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false }));
+    domeLines.position.copy(dome.position);
+    g.add(domeLines);
+
+    const tw = new THREE.Vector3(), mz = new THREE.Vector3();
+    animations.push((t, dt, night) => {
+      lineM.emissiveIntensity = Math.max(lineM.emissiveIntensity, 0.3 + Math.sin(t * 2) * 0.15);
+      fenceM.opacity = 0.45 + night * 0.35 + Math.sin(t * 23) * 0.08;
+      domeM.opacity = 0.045 + night * 0.05 + Math.sin(t * 1.3) * 0.015;
+      domeLines.material.opacity = 0.08 + night * 0.12;
+      core.material.emissiveIntensity = 1.2 + Math.sin(t * 5) * 0.5;
+      core.rotation.y = t;
+      dish.rotation.y = Math.sin(t * 0.3) * 1.2;
+      drones.forEach((o, k) => {
+        const a = t * 0.55 + k * Math.PI;
+        o.d.position.set(Math.cos(a) * 4.6, 5.0 + Math.sin(t * 1.3 + k) * 0.5, -0.8 + Math.sin(a) * 3.8);
+        o.d.rotation.y = -a;
+        o.props.forEach((p, i) => { p.rotation.y = t * 40 + i; });
+        o.hit = Math.max(0, o.hit - dt);
+        o.light.emissiveIntensity = o.hit > 0 ? 6 : 1 + Math.sin(t * 6) * 0.5;
+      });
+      turrets.forEach(({ head, bolt, k, target }) => {
+        tw.copy(target.d.position);
+        g.localToWorld(tw);
+        head.lookAt(tw);
+        const cyc = (t + k * 0.45) % 1.8;
+        if (cyc < 0.4) {
+          const f = cyc / 0.4;
+          mz.set(0, 0, 1.0).applyQuaternion(head.quaternion).add(head.position);
+          bolt.position.lerpVectors(mz, target.d.position, f);
+          bolt.quaternion.copy(head.quaternion);
+          bolt.visible = true;
+          if (f > 0.85) target.hit = 0.15;
+        } else bolt.visible = false;
+      });
+      // the big cannon turns slowly, charges for two seconds and fires for one, every eight seconds
+      cannon.rotation.y = t * 0.25;
+      const c8 = t % 8, firing = c8 > 2 && c8 < 3;
+      charge.scale.setScalar(c8 < 2 ? 0.2 + c8 * 0.25 : firing ? 0.75 : 0.25);
+      charge.material.opacity = c8 < 3 ? 0.95 : 0.5;
+      bigBeam.visible = bigGlow.visible = firing;
+      if (firing) { const w = 1 + Math.sin(t * 60) * 0.15; bigBeam.scale.set(w, 1, w); bigGlow.material.opacity = 0.2 + Math.sin(t * 40) * 0.08; }
+      // the hover tank glides back and forth in front of the tower
+      const tx = -3.2 + Math.sin(t * 0.35) * 2.6;
+      tank.position.set(tx, 0.75 + Math.sin(t * 2) * 0.1, 3.4);
+      tank.rotation.y = Math.PI / 2 * Math.tanh(Math.cos(t * 0.35) * 6);
+      tTur.rotation.y = Math.sin(t * 0.6) * 0.8;
+      pool.position.set(tx, 0.17, 3.4);
+      under.material.opacity = 0.45 + Math.sin(t * 8) * 0.1 + night * 0.3;
+      troopers.forEach((p, k) => { p.rotation.y = (k < 2 ? 0 : Math.PI) + Math.sin(t * 0.5 + k * 2) * 0.35; });
+      cmdArm.rotation.z = 2.6 + Math.sin(t * 0.8) * 0.05;
+    });
+  },
   airbase(g) {
     // runway: dark strip, centre dashes, white stripes at both ends
     part(g, G.box, '#5c6068', 0, 0.1, 1.2, 9.6, 0.06, 3.6);
@@ -1873,26 +2274,89 @@ const BUILDERS = {
       puffMesh.instanceColor.needsUpdate = true;
     };
 
-    // a fighter jet model: pivot faces where it's going, bank rolls it, the model's nose points along +z
+    // a flat part cut from an outline of (x, z) points, lying level, its top at y
+    const slab = (group, pts, thick, color, y = 0, opt = {}) => {
+      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z))),
+        { depth: thick, bevelEnabled: !!opt.bevel, bevelThickness: thick * 0.4, bevelSize: opt.bevel || 0, bevelSegments: 1 }).rotateX(Math.PI / 2);
+      const m = new THREE.Mesh(geo, opt.mat || mat(color));
+      m.position.y = y;
+      group.add(m);
+      return m;
+    };
+    // an upright part (a tail fin) cut from an outline of (x, y) points, centred on z
+    const fin = (group, pts, thick, color, z = 0, opt = {}) => {
+      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2);
+      const m = new THREE.Mesh(geo, opt.mat || mat(color));
+      m.position.z = z;
+      if (opt.rx) m.rotation.x = opt.rx;
+      if (opt.ry) m.rotation.y = opt.ry;
+      group.add(m);
+      return m;
+    };
+    const mirror = pts => pts.map(([x, z]) => [x, -z]);
+    const navLight = (group, color, x, y, z, r = 0.09) => part(group, G.ball, '#fff', x, y, z, r, r, r, { mat: new THREE.MeshStandardMaterial({ color: '#fff', emissive: color, emissiveIntensity: 2.5 }) });
+
+    // a fighter jet model: pivot faces where it's going, bank rolls it, the model's nose points along +z.
+    // A modern stealth-style fighter: a long pointed nose, a tinted bubble canopy with the pilot inside, side intakes,
+    // swept wings with coloured tips and roundels, twin tails leaning outwards, missiles under the wings and twin afterburners
     const makeJet = (accent, body = '#9aa6b5') => {
-      const pivot = new THREE.Group(), bank = new THREE.Group(), jet = new THREE.Group(), dark = '#5f6b7a';
-      part(jet, G.box, body, 0, 0.38, 0, 3, 0.45, 0.5);
-      part(jet, G.cone, body, 1.5, 0.6, 0, 0.5, 1.2, 0.5, { rz: -Math.PI / 2 });
-      part(jet, G.ball, '#4fc1e9', 0.75, 0.86, 0, 1, 0.36, 0.36, { mat: mat('#4fc1e9', { roughness: 0.15, metalness: 0.3 }) });
-      for (const z of [-0.33, 0.33]) part(jet, G.box, dark, 0.3, 0.42, z, 0.9, 0.34, 0.18);
+      const pivot = new THREE.Group(), bank = new THREE.Group(), jet = new THREE.Group(), dark = '#5f6b7a', Y = 0.6;
+      const bodyM = mat(body, { roughness: 0.55 });
+      const fus = part(jet, new THREE.CylinderGeometry(0.25, 0.3, 2.7, 8).rotateZ(-Math.PI / 2), body, -0.3, Y, 0, 1, 0.8, 1.1, { mat: bodyM });
+      part(jet, new THREE.ConeGeometry(0.25, 1.3, 8).rotateZ(-Math.PI / 2), body, 1.7, Y, 0, 1, 0.8, 1.1, { mat: bodyM });
+      part(jet, G.cone, '#3a3f47', 2.28, Y, 0, 0.1, 0.14, 0.1, { rz: -Math.PI / 2 });                // pitot tip
+      // intakes either side of the cockpit, with dark mouths
       for (const s of [-1, 1]) {
-        part(jet, G.box, dark, -0.35, 0.55, s * 0.85, 1.7, 0.05, 1.3, { ry: s * 0.45 });
-        part(jet, G.box, dark, -0.55, 0.55, s * 0.4, 1.6, 0.05, 0.6);
-        part(jet, G.box, body, -1.3, 0.75, s * 0.22, 0.7, 0.8, 0.05, { rx: s * 0.3 });
-        part(jet, G.box, accent, -1.45, 1.35, s * 0.4, 0.4, 0.16, 0.05, { rx: s * 0.3 });
-        part(jet, G.box, accent, -0.4, 0.58, s * 1.3, 0.5, 0.06, 0.3, { ry: s * 0.45 });
-        part(jet, G.box, dark, -1.3, 0.5, s * 0.6, 0.6, 0.05, 0.6);
-        part(jet, G.cyl, '#3a3a40', -1.5, 0.6, s * 0.13, 0.26, 0.3, 0.26, { rz: Math.PI / 2 });
+        part(jet, G.box, body, 0.2, Y - 0.24, s * 0.36, 1.2, 0.36, 0.22, { ry: -s * 0.08, mat: bodyM });
+        part(jet, G.box, '#1b1d22', 0.81, Y - 0.2, s * 0.37, 0.04, 0.28, 0.18, { ry: -s * 0.08 });
       }
-      const fire = part(jet, G.cone, '#ffb547', -1.75, 0.6, 0, 0.42, 1.4, 0.42, { mat: new THREE.MeshStandardMaterial({ color: '#ffb547', emissive: '#ff7a00', emissiveIntensity: 2.2 }), rz: Math.PI / 2 });
-      fire.castShadow = false;
+      part(jet, G.box, body, -0.6, Y + 0.12, 0, 1.6, 0.18, 0.42, { mat: bodyM });                  // spine
+      // canopy and pilot
+      part(jet, G.ball, '#fff', 0.95, Y + 0.24, 0, 0.2, 0.22, 0.2);
+      part(jet, G.box, '#1b1d22', 1.03, Y + 0.25, 0, 0.04, 0.08, 0.14);
+      part(jet, G.ball, '#7fb8e0', 0.9, Y + 0.2, 0, 1.15, 0.36, 0.36, { mat: new THREE.MeshStandardMaterial({ color: '#d9b45a', roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.55 }) });
+      // swept wings, coloured tips, roundels
+      const wing = [[0.5, 0.3], [-1.05, 0.3], [-1.3, 1.6], [-0.8, 1.6]];
+      for (const s of [-1, 1]) {
+        const pts = s > 0 ? wing : mirror(wing);
+        slab(jet, pts, 0.06, dark, Y + 0.02, { mat: mat(dark, { roughness: 0.6 }) });
+        slab(jet, s > 0 ? [[-0.72, 1.42], [-1.27, 1.42], [-1.3, 1.6], [-0.8, 1.6]] : mirror([[-0.72, 1.42], [-1.27, 1.42], [-1.3, 1.6], [-0.8, 1.6]]), 0.08, accent, Y + 0.03);
+        part(jet, G.cyl, accent, -0.62, Y + 0.025, s * 0.95, 0.38, 0.012, 0.38);
+        part(jet, G.cyl, '#fff', -0.62, Y + 0.03, s * 0.95, 0.18, 0.012, 0.18);
+        navLight(jet, s > 0 ? '#20ff40' : '#ff2020', -1.05, Y, s * 1.62);
+        // a missile under each wing on a pylon: white with a red nose
+        for (const [mx, mz] of [[0.1, 0.72], [-0.15, 1.12]]) {
+          part(jet, G.box, '#5f6b7a', mx - 0.45, Y - 0.1, s * mz, 0.5, 0.1, 0.04);
+          part(jet, G.cyl, '#f4f4f2', mx, Y - 0.17, s * mz, 0.12, 0.9, 0.12, { rz: Math.PI / 2 });
+          part(jet, G.cone, '#d81e1e', mx, Y - 0.17, s * mz, 0.12, 0.2, 0.12, { rz: -Math.PI / 2 });
+          for (const r of [0, Math.PI / 2]) part(jet, G.box, '#9aa6b5', mx - 0.82, Y - 0.28, s * mz, 0.12, 0.22, 0.01, { rx: r });
+        }
+        // tail planes and twin tails leaning outwards, with coloured tips
+        slab(jet, s > 0 ? [[-1.3, 0.25], [-1.95, 0.25], [-2.05, 0.9], [-1.75, 0.9]] : mirror([[-1.3, 0.25], [-1.95, 0.25], [-2.05, 0.9], [-1.75, 0.9]]), 0.05, dark, Y - 0.02);
+        fin(jet, [[-0.95, 0], [-1.75, 0], [-1.95, 0.85], [-1.5, 0.85]], 0.05, body, s * 0.27, { rx: s * 0.35, mat: bodyM }).position.y = Y + 0.12;
+        fin(jet, [[-1.42, 0.66], [-1.9, 0.66], [-1.95, 0.85], [-1.5, 0.85]], 0.07, accent, s * 0.27, { rx: s * 0.35 }).position.y = Y + 0.12;
+      }
+      navLight(jet, '#ffffff', -1.95, Y + 0.05, 0, 0.07);
+      // twin engine nozzles, and their afterburner flames (fire.scale.y stretches both)
+      for (const s of [-1, 1]) {
+        part(jet, G.cyl, '#3a3a40', -1.55, Y, s * 0.15, 0.3, 0.38, 0.3, { rz: Math.PI / 2 });
+        part(jet, G.cyl, '#ff9a3a', -1.94, Y, s * 0.15, 0.22, 0.01, 0.22, { rz: Math.PI / 2, mat: new THREE.MeshStandardMaterial({ color: '#ffb547', emissive: '#ff7a00', emissiveIntensity: 1.5 }) });
+      }
+      const fire = new THREE.Group();
+      fire.position.set(-1.93, Y, 0);
+      fire.rotation.z = Math.PI / 2;
+      for (const s of [-1, 1]) {
+        part(fire, G.cone, '#ffb547', 0, 0, s * 0.15, 0.26, 1.0, 0.26, { mat: new THREE.MeshStandardMaterial({ color: '#ffb547', emissive: '#ff6a00', emissiveIntensity: 2.4, transparent: true, opacity: 0.85 }) });
+        part(fire, G.cone, '#fff', 0, 0, s * 0.15, 0.14, 0.65, 0.14, { mat: new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#bfe4ff', emissiveIntensity: 3 }) });
+        for (const d of [0.32, 0.55]) part(fire, G.ball, '#fff', 0, d, s * 0.15, 0.1, 0.12, 0.1, { mat: new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffe2a8', emissiveIntensity: 3 }) });
+      }
+      jet.add(fire);
+      // landing gear: struts and wheels
       const gear = new THREE.Group();
-      for (const [x, z] of [[1, 0], [-0.6, -0.45], [-0.6, 0.45]]) part(gear, G.box, '#333', x, 0, z, 0.1, 0.38, 0.1);
+      for (const [x, z] of [[1.1, 0], [-0.55, -0.5], [-0.55, 0.5]]) {
+        part(gear, G.box, '#444', x, 0.12, z, 0.06, 0.3, 0.06);
+        part(gear, G.ball, '#1a1a1a', x, 0.09, z, 0.2, 0.2, 0.1);
+      }
       jet.add(gear);
       jet.rotation.y = -Math.PI / 2;
       jet.scale.setScalar(1.35);
@@ -2041,18 +2505,18 @@ const BUILDERS = {
     let b2 = null;
     if (citizens.some(c => workType(c)?.id === 'airbase' && /b-?2|bomber|stealth/i.test(c.job))) {
       b2 = { pivot: new THREE.Group(), bank: new THREE.Group() };
-      const w = new THREE.Group(), skin = '#33363d';
+      // one flying wing: straight swept leading edges, the zig-zag trailing edge, a smooth hump in the middle with the cockpit
+      // windows, an engine hump either side with intakes on top and flat exhaust troughs behind
+      const w = new THREE.Group(), skin = '#3b3e45', skinM = mat(skin, { roughness: 0.75 });
+      const R = [[0, 1.15], [4.1, -1.55], [3.95, -1.95], [2.6, -2.75], [1.6, -2.0], [0.75, -2.75], [0, -2.3]];
+      slab(w, [...R, ...R.slice(1, -1).reverse().map(([x, z]) => [-x, z])], 0.08, skin, 0.06, { bevel: 0.05, mat: skinM });
+      part(w, G.ball, skin, 0, -0.04, -0.45, 1.5, 0.5, 3.1, { mat: skinM });
+      for (const x of [-0.3, -0.1, 0.1, 0.3]) part(w, G.box, '#0d0e10', x, 0.13, 0.55, 0.17, 0.08, 0.16, { rx: -0.45, ry: -x * 0.6, mat: mat('#0d0e10', { roughness: 0.1, metalness: 0.4 }) });
       for (const s of [-1, 1]) {
-        part(w, G.box, skin, s * 2.0, 0, -1.0, 4.9, 0.14, 1.6, { ry: s * 0.58 });
-        for (let k = 0; k < 2; k++) part(w, G.box, skin, s * (0.9 + k * 1.6), 0, -2.0 - (k ? 0.5 : 0), 1.2, 0.12, 0.7, { ry: -s * 0.5 });
-        part(w, G.ball, '#fff', s * 4.0, 0.08, -2.3, 0.14, 0.14, 0.14, { mat: new THREE.MeshStandardMaterial({ color: '#fff', emissive: s > 0 ? '#20ff40' : '#ff2020', emissiveIntensity: 2 }) });
-      }
-      part(w, G.box, skin, 0, 0, -1.2, 2.4, 0.14, 2.2);
-      part(w, G.ball, skin, 0, 0.05, -0.7, 1.7, 0.55, 3.0);
-      part(w, G.box, '#1b1d22', 0, 0.3, 0.2, 0.7, 0.08, 0.35, { rx: -0.25 });
-      for (const s of [-1, 1]) {
-        part(w, G.box, '#2a2c32', s * 0.85, 0.08, -0.6, 0.6, 0.2, 1.3, { ry: s * 0.15 });
-        part(w, G.box, '#111', s * 0.85, 0.2, 0.0, 0.5, 0.06, 0.12);
+        part(w, G.ball, skin, s * 0.95, -0.02, -0.5, 0.75, 0.36, 2.1, { mat: skinM });
+        part(w, G.box, '#111', s * 0.95, 0.11, 0.05, 0.48, 0.05, 0.2, { ry: s * 0.12 });
+        part(w, G.box, '#1b1d22', s * 0.95, 0.05, -1.4, 0.5, 0.03, 0.4);
+        navLight(w, s > 0 ? '#20ff40' : '#ff2020', s * 4.0, 0.06, -1.75, 0.1);
       }
       w.scale.setScalar(1.5);
       w.traverse(m => { if (m.isMesh) m.castShadow = false; });
@@ -2070,18 +2534,31 @@ const BUILDERS = {
       part(a, G.cone, body, 0, 0, 3, 0.95, 1.0, 0.95, { rx: Math.PI / 2 });
       part(a, G.cone, body, 0, 0, -3, 0.95, 1.3, 0.95, { rx: -Math.PI / 2 });
       part(a, G.box, '#3a4250', 0, 0.12, 3.25, 0.6, 0.18, 0.3);
-      part(a, G.box, body, 0, -0.12, 0.3, 9.6, 0.12, 1.4);
-      for (const x of [-3.1, -1.7, 1.7, 3.1]) part(a, G.cyl, dk, x, -0.42, -0.2, 0.38, 1.0, 0.38, { rx: Math.PI / 2 });
-      part(a, G.box, body, 0, 0.2, -3.4, 0.12, 1.5, 1.1);
-      part(a, G.box, body, 0, 0.3, -3.6, 3.4, 0.08, 0.8);
+      // swept wings with four engines hanging under them on pylons, a swept tail fin and tail planes
+      const bodyM = mat(body, { roughness: 0.55 }), wingR = [[0.3, 1.25], [4.9, -0.9], [4.9, -1.35], [0.3, -0.55]];
+      for (const s of [-1, 1]) {
+        slab(a, s > 0 ? wingR : wingR.map(([x, z]) => [-x, z]), 0.1, body, -0.1, { mat: bodyM });
+        for (const x of [1.75, 3.15]) {
+          const zl = 1.25 - (x - 0.3) * (2.15 / 4.6);
+          part(a, G.box, dk, s * x, -0.38, zl - 0.35, 0.07, 0.3, 0.6);
+          part(a, G.cyl, dk, s * x, -0.5, zl - 0.95, 0.42, 1.2, 0.42, { rx: Math.PI / 2 });
+          part(a, G.cyl, '#1b1d22', s * x, -0.5, zl + 0.25, 0.34, 0.03, 0.34, { rx: Math.PI / 2 });
+          part(a, G.cone, '#3a3f47', s * x, -0.5, zl - 0.95, 0.3, 0.35, 0.3, { rx: -Math.PI / 2 });
+        }
+      }
+      fin(a, [[2.5, 0.25], [3.9, 0.25], [4.25, 2.0], [3.65, 2.0]], 0.1, body, 0, { ry: Math.PI / 2, mat: bodyM });
+      fin(a, [[3.45, 1.45], [4.16, 1.45], [4.25, 2.0], [3.65, 2.0]], 0.12, '#1d4e89', 0, { ry: Math.PI / 2 });
+      const tailR = [[0.15, -2.95], [2.0, -3.95], [2.0, -4.25], [0.15, -3.75]];
+      for (const s of [-1, 1]) slab(a, s > 0 ? tailR : tailR.map(([x, z]) => [-x, z]), 0.07, body, 0.32, { mat: bodyM });
+      // cockpit windows
+      for (const s of [-1, 1]) part(a, G.box, '#26313c', s * 0.28, 0.14, 3.15, 0.22, 0.14, 0.3, { ry: s * 0.4 });
       for (const z of [-0.9, -1.7]) part(a, G.box, dk, 0, 0.35, z, 0.12, 0.6, 0.12);
       for (const s of [-1, 1]) for (let k = 0; k < 8; k++) part(a, G.box, '#26313c', s * 0.47, 0.12, -2.2 + k * 0.6, 0.03, 0.12, 0.2);
-      part(a, G.box, '#1d4e89', 0, 0.8, -3.4, 0.13, 0.25, 1.1);
       part(a, G.box, '#1d4e89', 0, -0.02, -0.5, 0.97, 0.08, 6.6);
       const beaconMat = new THREE.MeshStandardMaterial({ color: '#f00', emissive: '#ff0000', emissiveIntensity: 0 });
       const strobeMat = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffffff', emissiveIntensity: 0 });
       for (const y of [0.5, -0.5]) part(a, G.ball, '#f00', 0, y, 0.5, 0.18, 0.12, 0.18, { mat: beaconMat });
-      for (const s of [-1, 1]) part(a, G.ball, '#fff', s * 4.8, -0.06, 0.3, 0.16, 0.16, 0.16, { mat: strobeMat });
+      for (const s of [-1, 1]) part(a, G.ball, '#fff', s * 4.85, -0.12, -1.12, 0.16, 0.16, 0.16, { mat: strobeMat });
       awacs.lights = { beaconMat, strobeMat };
       dome = new THREE.Group();
       part(dome, G.cyl, '#eef1f5', 0, -0.17, 0, 3.2, 0.34, 3.2);
@@ -2353,7 +2830,7 @@ const BUILDERS = {
 const buildPick = [];   // building parts that can be clicked
 const buildings = {};   // type id -> { pos, label }
 // the middle of each building's footprint (x, z), measured from where its builder starts drawing
-const FOOTPRINT_MID = { stadium: [0.1, 0.1], rink: [-0.2, 0.55], carmeet: [-0.85, 0], press: [0, 0.2], airbase: [1, -0.5], farm: [2.1, 0.1],
+const FOOTPRINT_MID = { stadium: [0.1, 0.1], rink: [-0.2, 0.55], carmeet: citizens.some(c => workType(c)?.id === 'carmeet' && /mechanic/i.test(c.job)) ? [0.4, -3.1] : [-0.85, 0], press: [0, 0.2], airbase: [1, -0.5], farm: [2.1, 0.1],
   hospital: [0, 1.15], castle: [0, 2.55], stage: [0, 1.7], townhall: [0.7, 1.65], workshop: [-0.5, 0.45], police: [2.1, 0.7],
   tech: [0.65, 1.2], rocket: [-0.25, 0.35] };
 JOB_TYPES.forEach(type => {
@@ -2900,6 +3377,334 @@ citizens.forEach(c => {
   g.traverse(m => { if (m.isMesh) { m.userData.citizen = c._i; pickable.push(m); } });
   scene.add(g);
   (c._extras ||= []).push(g);
+});
+
+// a home that replaces the citizen's house ("house": "..." in data.js): hides the house and returns a group standing on its lot
+function specialHome(c, top) {
+  [H.body, H.roof, H.wing, H.wingRoof, H.chimney, H.door, H.win].forEach(m => m.setMatrixAt(c._i, ZERO));
+  const g = new THREE.Group();
+  g.position.copy(c._pos);
+  g.rotation.y = c._rot;
+  c._top = top;
+  return g;
+}
+function addHome(c, g) {
+  g.traverse(m => { if (m.isMesh) { m.userData.citizen = c._i; pickable.push(m); } });
+  scene.add(g);
+  (c._extras ||= []).push(g);
+}
+const hexPrism = new THREE.CylinderGeometry(0.5, 0.5, 1, 6).translate(0, 0.5, 0);
+const hexTip = new THREE.ConeGeometry(0.5, 1, 6).translate(0, 0.5, 0);
+const gem = new THREE.OctahedronGeometry(0.5);
+
+// Dr. Doom's iron fortress ("house": "doom"): a gunmetal keep with four towers and green roofs, a portcullis glowing green,
+// green banners, robot guards with green torches at the gate, and Doom on the balcony in his iron mask and green hooded cloak,
+// throwing a ball of green energy every few seconds. A green orb crackles on top of the tallest tower.
+citizens.forEach(c => {
+  if (c.house !== 'doom') return;
+  const g = specialHome(c, 8.2);
+  const iron = '#9097a1', dark = '#737a84', green = '#2f8a44', gold = '#d4af37';
+  const ironM = mat(iron, { metalness: 0.15, roughness: 0.6 }), darkM = mat(dark, { metalness: 0.15, roughness: 0.6 });
+  const greenGlow = () => new THREE.MeshStandardMaterial({ color: '#7dffa0', emissive: '#2bff6a', emissiveIntensity: 1.2 });
+  part(g, G.box, '#4a4d52', 0, 0, -0.3, 4.3, 0.3, 4.6);                                   // the rock it stands on
+  // the keep, with battlements
+  part(g, G.box, iron, 0, 0.3, -0.6, 2.7, 3.4, 2.5, { mat: ironM });
+  for (let k = 0; k < 6; k++) for (const z of [-1.8, 0.6]) part(g, G.box, iron, -1.12 + k * 0.45, 3.7, z, 0.3, 0.3, 0.18, { mat: ironM });
+  for (let k = 0; k < 5; k++) for (const x of [-1.3, 1.3]) part(g, G.box, iron, x, 3.7, -1.6 + k * 0.5, 0.18, 0.3, 0.3, { mat: ironM });
+  // stone courses: darker bands round the keep
+  for (const y of [1.2, 2.4]) part(g, G.box, dark, 0, 0.3 + y, -0.6, 2.76, 0.08, 2.56, { mat: darkM });
+  // four round towers with battlements and green cone roofs
+  const towers = [[-1.55, 0.75, 4.0], [1.55, 0.75, 4.0], [-1.55, -1.95, 4.6], [1.55, -1.95, 4.6]];
+  for (const [x, z, h] of towers) {
+    part(g, G.cyl, dark, x, 0.3, z, 1.1, h, 1.1, { mat: darkM });
+    part(g, G.cyl, iron, x, 0.3 + h, z, 1.3, 0.22, 1.3, { mat: ironM });
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; part(g, G.box, iron, x + Math.cos(a) * 0.58, 0.52 + h, z + Math.sin(a) * 0.58, 0.2, 0.25, 0.2, { ry: -a, mat: ironM }); }
+    part(g, G.cone, green, x, 0.5 + h, z, 1.15, 1.3, 1.15);
+    part(g, G.cyl, '#888', x, 1.8 + h, z, 0.04, 0.5, 0.04);
+    part(g, G.box, green, x + 0.2, 2.05 + h, z, 0.4, 0.22, 0.02);
+    // arrow-slit windows, glowing green at night
+    for (const y of [1.3, 2.6]) part(g, G.box, '#000', x, 0.3 + y, z + 0.55, 0.1, 0.45, 0.04, { mat: glow('#1d2a20', '#39ff6a') });
+  }
+  // the tall central spire with the crackling orb
+  part(g, G.cyl, dark, 0, 3.7, -0.9, 0.9, 2.2, 0.9, { mat: darkM });
+  part(g, G.cone, green, 0, 5.9, -0.9, 1.0, 1.1, 1.0);
+  for (const s of [-1, 1]) part(g, G.box, gold, s * 0.3, 5.0, -0.9, 0.04, 0.8, 0.04);
+  const orb = part(g, G.ball, '#7dffa0', 0, 7.35, -0.9, 0.55, 0.55, 0.55, { mat: greenGlow() });
+  orb.castShadow = false;
+  const rings = [0, 1].map(k => {
+    const r = part(g, new THREE.TorusGeometry(0.5, 0.025, 6, 24), '#7dffa0', 0, 7.6, -0.9, 1, 1, 1, { mat: greenGlow() });
+    r.castShadow = false;
+    return r;
+  });
+  part(g, G.cyl, '#6f7680', 0, 7.0, -0.9, 0.06, 0.4, 0.06);
+  // the gate: a dark arch with an iron portcullis and green light behind it, and a short drawbridge
+  part(g, G.box, '#000', 0, 0.3, 0.66, 1.0, 1.35, 0.04, { mat: glow('#123018', '#2bff6a') });
+  part(g, G.cyl, dark, 0, 1.65, 0.66, 1.0, 0.06, 0.5, { rx: Math.PI / 2, mat: darkM });
+  for (let k = 0; k < 5; k++) part(g, G.box, '#1e2024', -0.4 + k * 0.2, 0.3, 0.7, 0.05, 1.35, 0.05);
+  for (let k = 0; k < 3; k++) part(g, G.box, '#1e2024', 0, 0.55 + k * 0.4, 0.7, 1.0, 0.05, 0.05);
+  part(g, G.box, '#5a3e2a', 0, 0.28, 1.45, 1.0, 0.06, 1.5);
+  for (const s of [-1, 1]) part(g, G.box, '#1e2024', s * 0.5, 0.3, 1.45, 0.05, 0.1, 1.5);
+  // green banners with a gold rim either side of the gate
+  for (const s of [-1, 1]) {
+    part(g, G.box, gold, s * 0.85, 3.2, 0.68, 0.5, 0.06, 0.06);
+    part(g, G.box, green, s * 0.85, 1.6, 0.67, 0.42, 1.6, 0.03);
+    part(g, G.cone, green, s * 0.85, 1.32, 0.67, 0.42, 0.3, 0.03, { rz: Math.PI });
+    part(g, G.ball, gold, s * 0.85, 2.6, 0.7, 0.18, 0.18, 0.04, { mat: mat(gold, { metalness: 0.7, roughness: 0.3 }) });
+  }
+  // the balcony over the gate, where Doom stands
+  part(g, G.box, dark, 0, 2.15, 0.95, 1.6, 0.14, 0.7, { mat: darkM });
+  for (let k = 0; k < 6; k++) part(g, G.box, dark, -0.7 + k * 0.28, 2.29, 1.26, 0.07, 0.35, 0.07, { mat: darkM });
+  part(g, G.box, dark, 0, 2.62, 1.26, 1.6, 0.06, 0.08, { mat: darkM });
+  // Doom: iron armour, an iron mask with dark eye slits, a green hooded cloak and a green tunic with a belt
+  const doom = new THREE.Group();
+  part(doom, G.cone, green, 0, 0, -0.12, 0.75, 1.05, 0.55);                                 // cloak
+  part(doom, G.cyl, '#9aa2ad', 0, 0, 0, 0.38, 0.62, 0.36, { mat: mat('#9aa2ad', { metalness: 0.3, roughness: 0.35 }) });
+  part(doom, G.box, green, 0, 0.05, 0.12, 0.3, 0.45, 0.14);                                // tunic
+  part(doom, G.box, '#2a2a2a', 0, 0.3, 0.15, 0.34, 0.06, 0.08);
+  part(doom, G.ball, gold, 0, 0.32, 0.2, 0.08, 0.08, 0.04, { mat: mat(gold, { metalness: 0.7, roughness: 0.3 }) });
+  part(doom, G.ball, '#c4cad2', 0, 0.8, 0, 0.32, 0.36, 0.32, { mat: mat('#c4cad2', { metalness: 0.35, roughness: 0.25 }) });
+  for (const s of [-1, 1]) part(doom, G.box, '#111', s * 0.07, 0.84, 0.15, 0.08, 0.04, 0.04);
+  part(doom, G.box, '#111', 0, 0.72, 0.155, 0.1, 0.02, 0.03);
+  part(doom, G.ball, green, 0, 0.84, -0.11, 0.44, 0.46, 0.34);                               // hood
+  const doomArm = new THREE.Group();
+  part(doomArm, G.box, '#9aa2ad', 0, 0, 0, 0.1, 0.45, 0.1, { mat: mat('#9aa2ad', { metalness: 0.3, roughness: 0.35 }) });
+  const fist = part(doomArm, G.ball, '#7dffa0', 0, 0.48, 0, 0.16, 0.16, 0.16, { mat: greenGlow() });
+  doomArm.position.set(0.23, 0.52, 0);
+  doom.add(doomArm);
+  doom.scale.setScalar(1.25);
+  doom.position.set(0, 2.29, 0.95);
+  g.add(doom);
+  g.userData.doom = doom;
+  const blast = part(g, G.ball, '#7dffa0', 0, 0, 0, 0.3, 0.3, 0.3, { mat: new THREE.MeshBasicMaterial({ color: '#7dffa0', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }) });
+  blast.castShadow = false;
+  // robot guards at the gate, iron all over with green tunics and glowing eyes, holding green torches
+  const flames = [];
+  for (const s of [-1, 1]) {
+    const r = new THREE.Group();
+    part(r, G.cyl, '#a9b0ba', 0, 0, 0, 0.36, 0.62, 0.36, { mat: mat('#a9b0ba', { metalness: 0.3, roughness: 0.35 }) });
+    part(r, G.box, green, 0, 0.05, 0.12, 0.28, 0.4, 0.14);
+    part(r, G.box, '#b8bfc8', 0, 0.68, 0, 0.3, 0.3, 0.3, { mat: mat('#b8bfc8', { metalness: 0.3, roughness: 0.3 }) });
+    part(r, G.box, '#000', 0, 0.8, 0.16, 0.22, 0.05, 0.02, { mat: new THREE.MeshStandardMaterial({ color: '#7dffa0', emissive: '#2bff6a', emissiveIntensity: 1.5 }) });
+    r.position.set(s * 0.95, 0.3, 1.75);
+    g.add(r);
+    part(g, G.cyl, '#3a2a1a', s * 1.35, 0.3, 1.85, 0.07, 0.95, 0.07);
+    part(g, G.cyl, '#2a2a2a', s * 1.35, 1.25, 1.85, 0.2, 0.1, 0.2);
+    flames.push(part(g, G.cone, '#7dffa0', s * 1.35, 1.35, 1.85, 0.18, 0.4, 0.18, { mat: greenGlow() }));
+  }
+  board(g, signTexture(['DR. DOOM'], '#1a1d22', '#7dffa0'), 0, 0.3, 2.45, 1.2, 0.32, gold);
+  for (const s of [-1, 1]) part(g, G.box, dark, s * 0.62, 0, 2.45, 0.08, 0.6, 0.08, { mat: darkM });
+  const from = new THREE.Vector3(), to = new THREE.Vector3();
+  animations.push((t, dt, night) => {
+    orb.scale.setScalar(0.55 + Math.sin(t * 6) * 0.05 + (Math.random() < 0.05 ? 0.1 : 0));
+    orb.material.emissiveIntensity = 1.2 + night * 1.5 + Math.sin(t * 9) * 0.3;
+    rings[0].rotation.set(t * 1.3, t * 0.7, 0);
+    rings[1].rotation.set(-t * 0.9, 0, t * 1.1);
+    flames.forEach((f, i) => f.scale.set(0.18, 0.4 + Math.sin(t * 11 + i * 2) * 0.08, 0.18));
+    // every 4 seconds Doom raises his fist and throws a ball of green energy up into the sky
+    const cyc = t % 4, up = Math.min(1, cyc / 0.5);
+    doomArm.rotation.z = cyc < 2.2 ? 0.4 + up * 2.4 : 2.8 - Math.min(1, (cyc - 2.2) / 0.6) * 2.4;
+    fist.material.emissiveIntensity = cyc > 0.5 && cyc < 1.6 ? 3 : 1;
+    if (cyc > 1.0 && cyc < 2.2) {
+      const f = (cyc - 1.0) / 1.2;
+      fist.getWorldPosition(from); g.worldToLocal(from);
+      to.set(0.4, 12, 4);
+      blast.position.lerpVectors(from, to, f * f);
+      blast.scale.setScalar(0.25 + f * 0.4);
+      blast.material.opacity = 0.95 * (1 - f);
+      blast.visible = true;
+    } else blast.visible = false;
+  });
+  addHome(c, g);
+});
+
+// the Crystal Palace ("house": "crystal"): crystal towers in ice blue, lilac and pink on a white marble terrace, a glowing heart
+// inside, gems floating round the top and sparkles in the air, and the Queen at the top of the stairs in a gown and crystal tiara
+citizens.forEach(c => {
+  if (c.house !== 'crystal') return;
+  const g = specialHome(c, 8.4);
+  const crystal = (color, glowC) => new THREE.MeshStandardMaterial({ color, emissive: glowC, emissiveIntensity: 0.25, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.86, flatShading: true });
+  const blueM = crystal('#8fd6ff', '#5fc8ff'), lilacM = crystal('#c3a6ff', '#9a7bff'), pinkM = crystal('#ffaad8', '#ff7ac8');
+  const cmats = [blueM, lilacM, pinkM];
+  part(g, G.box, '#f7f4f0', 0, 0, -0.4, 4.3, 0.35, 4.6, { mat: mat('#f7f4f0', { roughness: 0.3 }) });
+  part(g, G.box, '#f2c6e0', 0, 0.35, -0.4, 4.36, 0.05, 4.66);
+  // a glowing heart inside, so the crystal shines from within
+  const heart = part(g, G.ball, '#ffffff', 0, 1.3, -0.7, 1.2, 1.4, 1.2, { mat: new THREE.MeshStandardMaterial({ color: '#ffe6f6', emissive: '#ff9ad8', emissiveIntensity: 0.8 }) });
+  // the main hall: a wide crystal hexagon with a crystal dome
+  part(g, hexPrism, '#bfe9ff', 0, 0.4, -0.7, 2.9, 2.2, 2.6, { mat: blueM });
+  part(g, hexTip, '#dcc8ff', 0, 2.6, -0.7, 2.9, 1.5, 2.6, { mat: lilacM });
+  // crystal towers all round: hexagonal shafts with pointed tips, tallest at the back
+  const spires = [[0, -1.2, 0.95, 4.6, 0], [-1.45, 0.35, 0.7, 2.6, 2], [1.45, 0.35, 0.7, 2.6, 2], [-1.5, -1.6, 0.8, 3.6, 1], [1.5, -1.6, 0.8, 3.6, 1],
+    [-0.75, -2.15, 0.55, 2.9, 2], [0.75, -2.15, 0.55, 2.9, 2]];
+  for (const [x, z, w, h, k] of spires) {
+    part(g, hexPrism, '#fff', x, 0.4, z, w, h, w, { mat: cmats[k] });
+    part(g, hexTip, '#fff', x, 0.4 + h, z, w, w * 1.6, w, { mat: cmats[(k + 1) % 3] });
+    part(g, G.cyl, '#ffffff', x, 0.4 + h - 0.04, z, w * 1.04, 0.06, w * 1.04, { mat: mat('#ffffff', { metalness: 0.6, roughness: 0.2 }) });
+  }
+  // a crystal star on the tallest tip
+  const star = part(g, gem, '#fff', 0, 0.4 + 4.6 + 1.85, -1.2, 0.45, 0.65, 0.45, { mat: new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#bfe9ff', emissiveIntensity: 1.2, roughness: 0.1 }) });
+  // the grand staircase with a pink carpet, and crystal lamps on posts
+  for (let k = 0; k < 4; k++) part(g, G.box, '#f7f4f0', 0, 0.35 - k * 0.09, 0.75 + k * 0.28, 1.5, 0.09, 0.3);
+  part(g, G.box, '#e85aa8', 0, 0.36, 0.95, 0.6, 0.02, 1.2, { rx: 0.3 });
+  part(g, G.box, '#000', 0, 0.4, 0.55, 0.8, 1.2, 0.04, { mat: glow('#fde7f4', '#ffd0ec') });
+  for (const s of [-1, 1]) {
+    part(g, G.cyl, '#f7f4f0', s * 1.0, 0.05, 1.7, 0.1, 1.2, 0.1);
+    part(g, gem, '#fff', s * 1.0, 1.45, 1.7, 0.24, 0.34, 0.24, { mat: glow('#dcefff', '#9fe0ff') });
+  }
+  // the Queen: a long lilac gown, a crystal tiara and a pink sash, waving from the top of the stairs
+  const queen = new THREE.Group();
+  part(queen, G.cone, '#b46bff', 0, 0, 0, 0.75, 0.75, 0.75);
+  part(queen, G.cyl, '#b46bff', 0, 0.45, 0, 0.32, 0.35, 0.28);
+  part(queen, G.box, '#ff6fb8', 0, 0.5, 0.1, 0.06, 0.32, 0.1, { rz: 0.6 });
+  part(queen, G.ball, '#f2c9a0', 0, 0.98, 0, 0.32, 0.32, 0.32);
+  part(queen, G.ball, '#6b3a1e', 0, 1.04, -0.05, 0.36, 0.3, 0.36);
+  part(queen, G.ball, '#6b3a1e', 0, 0.82, -0.12, 0.3, 0.36, 0.2);
+  for (let k = 0; k < 5; k++) part(queen, G.cone, '#fff', -0.12 + k * 0.06, 1.12, 0.04, 0.05, k === 2 ? 0.2 : 0.12, 0.05, { mat: glow('#e8f7ff', '#bfe9ff') });
+  const qArm = arm(queen, '#b46bff', 0.2);
+  qArm.position.y = 0.72;
+  queen.scale.setScalar(1.25);
+  queen.position.set(0, 0.4, 0.42);
+  g.add(queen);
+  g.userData.queen = queen;
+  board(g, signTexture(['CRYSTAL PALACE'], '#5b3d8a', '#ffffff'), -1.55, 0.35, 1.6, 1.2, 0.34, '#e8c8ff');
+  // gems floating round the top, and sparkles drifting in the air
+  const gems = [];
+  for (let k = 0; k < 6; k++) {
+    const m = part(g, gem, '#fff', 0, 0, 0, 0.28, 0.42, 0.28, { mat: cmats[k % 3] });
+    m.castShadow = false;
+    gems.push(m);
+  }
+  const SPK = 40, sp = new Float32Array(SPK * 3), sr = rng(hash(c.name) + 9), seeds = [];
+  for (let k = 0; k < SPK; k++) seeds.push([sr() * 4.4 - 2.2, sr() * 6 + 0.5, sr() * 4.6 - 2.6, sr() * 6]);
+  const sgeo = new THREE.BufferGeometry();
+  sgeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const smat = new THREE.PointsMaterial({ size: 0.32, map: partyDot, color: '#e6f6ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const sparkles = new THREE.Points(sgeo, smat);
+  sparkles.frustumCulled = false;
+  g.add(sparkles);
+  animations.push((t, dt, night) => {
+    gems.forEach((m, k) => {
+      const a = t * 0.5 + k / 6 * Math.PI * 2;
+      m.position.set(Math.cos(a) * 2.0, 5.2 + Math.sin(t * 1.5 + k) * 0.25, -1.0 + Math.sin(a) * 1.6);
+      m.rotation.y = t * 1.5 + k;
+    });
+    star.rotation.y = t * 0.8;
+    cmats.forEach(m => { m.emissiveIntensity = 0.25 + night * 0.9; });
+    heart.material.emissiveIntensity = 0.8 + night * 1.2 + Math.sin(t * 2) * 0.2;
+    for (let k = 0; k < SPK; k++) {
+      const [x, y, z, ph] = seeds[k], f = (t * 0.15 + ph / 6) % 1;
+      sp[k * 3] = x + Math.sin(t + ph) * 0.2; sp[k * 3 + 1] = y + f * 1.5; sp[k * 3 + 2] = z;
+    }
+    sgeo.attributes.position.needsUpdate = true;
+    smat.opacity = 0.5 + Math.sin(t * 4) * 0.2 + night * 0.3;
+    qArm.rotation.z = 2.4 + Math.sin(t * 4) * 0.5;
+  });
+  addHome(c, g);
+});
+
+// the AI House ("house": "ai"): a white two-storey modern house with glowing blue glass, a holographic globe on the roof
+// with little AI models orbiting it, and a learning terrace out front where friendly AI robots, each a different colour,
+// explain a concept on a floating screen to the people sitting with them
+function conceptTexture(lines, color) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 160;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const draw = () => {
+    const x = cv.getContext('2d');
+    x.clearRect(0, 0, 256, 160);
+    x.fillStyle = 'rgba(10,30,60,0.55)'; x.fillRect(0, 0, 256, 160);
+    x.strokeStyle = color; x.lineWidth = 6; x.strokeRect(4, 4, 248, 152);
+    x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '700 52px Fredoka, Inter, sans-serif';
+    x.fillText(lines[0], 128, lines[1] ? 62 : 80, 236);
+    if (lines[1]) { x.font = '600 28px Fredoka, Inter, sans-serif'; x.fillText(lines[1], 128, 118, 236); }
+    tex.needsUpdate = true;
+  };
+  draw();
+  signTextures.push(draw);
+  return tex;
+}
+citizens.forEach(c => {
+  if (c.house !== 'ai') return;
+  const g = specialHome(c, 7.2);
+  const white = mat('#f4f6fa', { roughness: 0.4 }), glass = glow('#5fb4e0', '#7fe4ff');
+  part(g, G.box, '#d9dde3', 0, 0, -0.3, 4.2, 0.2, 4.6);
+  part(g, G.box, '#a7c4a0', 0, 0.2, 1.3, 4.0, 0.02, 1.2);
+  // ground floor, and a second floor that sticks out over the terrace
+  part(g, G.box, '#f4f6fa', 0, 0.2, -1.0, 3.4, 1.5, 2.6, { mat: white });
+  part(g, G.box, '#000', 0.2, 0.35, 0.31, 2.4, 1.1, 0.04, { mat: glass });
+  part(g, G.box, '#2a2c32', -1.25, 0.2, 0.31, 0.55, 1.2, 0.05);
+  part(g, G.box, '#f4f6fa', 0.25, 1.7, -0.8, 3.6, 1.3, 2.9, { mat: white });
+  part(g, G.box, '#000', 0.25, 1.9, 0.66, 3.2, 0.9, 0.04, { mat: glass });
+  part(g, G.box, '#3a8dde', 0.25, 1.7, 0.67, 3.62, 0.08, 0.04, { mat: glow('#3a8dde', '#4fd1ff') });
+  part(g, G.box, '#3a8dde', 0.25, 2.98, 0.67, 3.62, 0.06, 0.04, { mat: glow('#3a8dde', '#4fd1ff') });
+  part(g, G.box, '#e6e9ee', 0.25, 3.0, -0.8, 3.7, 0.12, 3.0);
+  // solar panels and a little dish on the roof
+  for (const x of [-1.1, -0.3]) part(g, G.box, '#1d3a6b', x, 3.2, -1.6, 0.7, 0.05, 0.9, { rx: 0.35, mat: mat('#1d3a6b', { metalness: 0.5, roughness: 0.2 }) });
+  part(g, G.cyl, '#c9cdd2', 1.4, 3.1, -1.7, 0.06, 0.45, 0.06);
+  part(g, G.cone, '#e9edf2', 1.4, 3.6, -1.6, 0.5, 0.2, 0.5, { rx: -0.6 });
+  // the holographic globe on the roof: a glowing core inside a wireframe sphere, with AI models orbiting it
+  part(g, G.cyl, '#2a2c32', 0.4, 3.12, -0.4, 0.7, 0.15, 0.7);
+  part(g, G.cyl, '#4fd1ff', 0.4, 3.27, -0.4, 0.6, 0.03, 0.6, { mat: new THREE.MeshBasicMaterial({ color: '#4fd1ff' }) });
+  const holo = new THREE.Group();
+  holo.position.set(0.4, 4.4, -0.4);
+  g.add(holo);
+  const wireM = new THREE.LineBasicMaterial({ color: '#7fe4ff', transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false });
+  holo.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(0.85, 1)), wireM));
+  const core = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({ color: '#bff3ff', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  core.scale.setScalar(0.6);
+  holo.add(core);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.3, 1.1, 16, 1, true).translate(0, -0.55, 0),
+    new THREE.MeshBasicMaterial({ color: '#4fd1ff', transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  holo.add(beam);
+  const BOT_COLORS = ['#ff8a5b', '#8cd17d', '#b48ef0', '#ffd34f', '#ff6f91'];
+  const orbiters = BOT_COLORS.map((col, k) => {
+    const m = new THREE.Mesh(G.ball, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9 }));
+    m.scale.setScalar(0.2);
+    holo.add(m);
+    return m;
+  });
+  board(g, signTexture(['AI HOUSE', 'ASK ANYTHING'], '#0f2a4a', '#7fe4ff'), -1.45, 0.2, 2.0, 1.1, 0.4, '#3a8dde');
+  // the learning terrace: robots with screen faces float beside learners on stools, a concept glowing on a screen above
+  const lessons = [[['E = mc²', 'energy & mass'], '#ffd34f'], [['a² + b² = c²', 'triangles'], '#8cd17d'], [['H₂O', 'water molecule'], '#ff8a5b']];
+  const bots = [];
+  lessons.forEach(([lines, col], k) => {
+    const x = -0.6 + k * 1.05, z = 1.45;
+    const bot = new THREE.Group();
+    part(bot, G.ball, '#f4f6fa', 0, 0, 0, 0.42, 0.38, 0.38, { mat: mat('#f4f6fa', { roughness: 0.3 }) });
+    part(bot, G.box, '#0a1a2a', 0, -0.08, 0.15, 0.3, 0.18, 0.06);
+    for (const s of [-1, 1]) part(bot, G.box, '#fff', s * 0.06, -0.02, 0.19, 0.05, 0.05, 0.01, { mat: new THREE.MeshBasicMaterial({ color: col }) });
+    part(bot, G.cyl, '#c9cdd2', 0, 0.17, 0, 0.03, 0.14, 0.03);
+    part(bot, G.ball, col, 0, 0.33, 0, 0.09, 0.09, 0.09, { mat: new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1 }) });
+    part(bot, G.ball, col, 0, -0.22, 0, 0.22, 0.08, 0.22, { mat: new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.6 }) });
+    bot.position.set(x - 0.22, 1.0, z);
+    bot.rotation.y = 0.5;
+    g.add(bot);
+    const kid = figure(PEOPLE[(k * 2 + 1) % PEOPLE.length], ['#f2c9a0', '#8a5a3a', '#c98c5a'][k], ['#2a1a10', '#111', '#7a3b2a'][k]);
+    kid.position.set(x + 0.25, 0.22, z + 0.1);
+    kid.rotation.y = -0.4;
+    kid.scale.setScalar(0.9);
+    g.add(kid);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.56), new THREE.MeshBasicMaterial({ map: conceptTexture(lines, col), transparent: true, side: THREE.DoubleSide, toneMapped: false, depthWrite: false }));
+    scr.position.set(x, 1.75, z - 0.2);
+    g.add(scr);
+    bots.push({ bot, scr, k });
+  });
+  animations.push((t, dt, night) => {
+    holo.rotation.y = t * 0.6;
+    core.scale.setScalar(0.55 + Math.sin(t * 3) * 0.06);
+    orbiters.forEach((m, k) => {
+      const a = t * (0.9 + k * 0.15) + k * 1.3;
+      m.position.set(Math.cos(a) * 1.25, Math.sin(a * 1.3 + k) * 0.5, Math.sin(a) * 1.25);
+    });
+    wireM.opacity = 0.5 + night * 0.4;
+    bots.forEach(({ bot, scr, k }) => {
+      bot.position.y = 1.0 + Math.sin(t * 2.2 + k * 2) * 0.08;
+      bot.rotation.y = 0.5 + Math.sin(t * 1.1 + k) * 0.25;
+      scr.position.y = 1.75 + Math.sin(t * 1.6 + k) * 0.04;
+    });
+  });
+  addHome(c, g);
 });
 
 // ---------- forest around the edge ----------
