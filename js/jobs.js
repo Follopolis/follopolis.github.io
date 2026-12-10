@@ -36,10 +36,10 @@ window.jobType = function (job) {
   return window.JOB_TYPES[window.JOB_TYPES.length - 1];
 };
 
-// The town square has this many plots, and they are only for shops. Homes are outside the square.
-window.SHOP_PLOTS = 24;
+// The town square has this many plots, and they are only for shops. Homes are in the neighbourhoods round about.
+window.SHOP_PLOTS = 20;
 
-// Gives every citizen a fixed `home` number, and every shop a fixed `plot` number (0-23) in the center.
+// Gives every citizen a fixed `home` number, and every shop a fixed `plot` number (0-19) in the town square.
 // Numbers are saved in data.js and never change, so nobody moves when someone else joins, opens a shop or leaves.
 window.assignPlots = function (citizens) {
   const fill = (list, key, limit) => {

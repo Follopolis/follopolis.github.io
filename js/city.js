@@ -100,74 +100,172 @@ const animations = [];   // functions called every frame with (time, dt, night)
 const signTextures = [];  // sign drawings, redrawn once the font loads
 
 // ---------- layout ----------
-// from the middle out: fountain, shops (SHOP_R), job buildings (JOB_R), edge of the square (PLAZA_R), homes
-const CELL = 4, ROAD_EVERY = 3, PLAZA_R = 40, JOB_R = 29, SHOP_R = 16;
-const ROAD_GAP = CELL * ROAD_EVERY;
-
+// The city is a grid of square blocks with streets between them. The middle block is the town square: the fountain,
+// with shops all round it, facing in. The blocks around it are districts, and every kind of workplace has a block of
+// its own (a little park until somebody works there). Homes fill neighbourhood blocks, twelve to a block along its
+// streets: the four corners of the centre first, then ring after ring outward. The Air Base and the Farm stand
+// out in the countryside, just south of the last ring of streets.
+const BLOCK = 24, STREET = 6, PITCH = BLOCK + STREET, CORE = 2;
+const DISTRICTS = {
+  // north of the square: the civic district (and the odd magical neighbour)
+  tower: [-1, -2], school: [0, -2], haunted: [1, -2],
+  dragon: [-2, -1], townhall: [-1, -1], castle: [0, -1], police: [1, -1], fire: [2, -1],
+  // west: work and tech. east: sports
+  workshop: [-2, 0], tech: [-1, 0], stadium: [1, 0], rink: [2, 0],
+  // south: space, food, health, news and fun
+  rocket: [-2, 1], restaurant: [-1, 1], hospital: [0, 1], press: [1, 1], carmeet: [2, 1],
+  bakery: [-1, 2], harbour: [0, 2], stage: [1, 2],
+};
+const OUTSKIRTS = { farm: -2, airbase: 2 };    // the column each stands in, out in the countryside
+const HOME_XS = [-2, 2, -6, 6, -10, 10];       // where the six houses along one side of a block stand
 function makeLots(n) {
-  const R = Math.ceil((Math.sqrt(36 * Math.max(n, 1) / Math.PI) + PLAZA_R) / CELL) + 4;
+  const taken = new Set(['0,0', ...Object.values(DISTRICTS).map(b => b.join())]);
   const lots = [];
-  for (let gx = -R; gx <= R; gx++) for (let gz = -R; gz <= R; gz++) {
-    if (gx % ROAD_EVERY === 0 || gz % ROAD_EVERY === 0) continue;
-    const x = gx * CELL, z = gz * CELL, d = Math.hypot(x, z);
-    if (d < PLAZA_R) continue;
-    lots.push({ x, z, d, a: Math.atan2(z, x) });
+  // a whole ring is listed at once and always in the same order, so a home number always means the same lot
+  for (let ring = 1; ring <= CORE || lots.length < n; ring++) {
+    const blocks = [];
+    for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++)
+      if (Math.max(Math.abs(i), Math.abs(j)) === ring && !taken.has(i + ',' + j)) blocks.push([i, j]);
+    blocks.sort((a, b) => Math.hypot(...a) - Math.hypot(...b) || Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
+    // new neighbours are shared out between the blocks of a ring, so every neighbourhood grows together
+    for (const x of HOME_XS) for (const side of [1, -1]) for (const [i, j] of blocks)
+      lots.push({ x: i * PITCH + x, z: j * PITCH + side * 9.2, rot: side > 0 ? 0 : Math.PI, block: i + ',' + j, ring });
   }
-  lots.sort((a, b) => a.d - b.d || a.a - b.a);
   return lots;
 }
 const N = citizens.length;
 assignPlots(citizens);               // fills in anything data.js doesn't have yet
 const homes = citizens.reduce((m, c) => Math.max(m, c.home + 1), 0);
 const lots = makeLots(homes);
-const cityR = Math.max(PLAZA_R + 8, (homes ? lots[homes - 1].d : PLAZA_R) + CELL);
+const usedBlocks = new Set(lots.slice(0, homes).map(l => l.block));
+const RINGS = Math.max(CORE, homes ? lots[homes - 1].ring : CORE);     // the streets reach this ring
+const gridHalf = (RINGS + 0.5) * PITCH;                                   // from the fountain to the outer street
+const cityR = (RINGS + 1.5) * PITCH;                                      // the countryside places included
+const blockAt = (i, j) => new THREE.Vector3(i * PITCH, 0, j * PITCH);
+// which way a block faces: towards the town square, along whichever street leads there
+const facing = (i, j) => Math.abs(i) > Math.abs(j) ? new THREE.Vector3(-Math.sign(i), 0, 0) : new THREE.Vector3(0, 0, -Math.sign(j) || -1);
+const outskirt = id => ({ i: OUTSKIRTS[id], j: RINGS + 1 });
 
-// ---------- ground, roads, plaza ----------
-const ground = new THREE.Mesh(new THREE.CircleGeometry(1400, 64).rotateX(-Math.PI / 2), mat('#7fae4f'));
-ground.receiveShadow = true;
-scene.add(ground);
-// a slightly brighter meadow under the city
-const meadow = new THREE.Mesh(new THREE.CircleGeometry(cityR + 10, 64).rotateX(-Math.PI / 2), mat('#8bbb58'));
-meadow.position.y = 0.01;
-meadow.receiveShadow = true;
-scene.add(meadow);
-
-{
-  const roadMat = mat('#d9c596');
-  const roads = new THREE.Group();
-  const lim = cityR + 2;
-  for (let k = -Math.floor(lim / ROAD_GAP); k <= Math.floor(lim / ROAD_GAP); k++) {
-    const p = k * ROAD_GAP, half = Math.sqrt(Math.max(0, lim * lim - p * p));
-    if (half < 1) continue;
-    const a = new THREE.Mesh(G.box, roadMat); a.scale.set(1.8, 0.04, half * 2); a.position.set(p, 0.01, 0);
-    const b = new THREE.Mesh(G.box, roadMat); b.scale.set(half * 2, 0.04, 1.8); b.position.set(0, 0.012, p);
-    a.receiveShadow = b.receiveShadow = true;
-    roads.add(a, b);
-  }
-  scene.add(roads);
-
-  const plaza = new THREE.Mesh(new THREE.CylinderGeometry(PLAZA_R - 3, PLAZA_R - 3, 0.12, 64), mat('#e2d6bd'));
-  plaza.position.y = 0.06;
-  plaza.receiveShadow = true;
-  scene.add(plaza);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(9, 10.2, 48).rotateX(-Math.PI / 2), mat('#cbbd9f'));
-  ring.position.y = 0.13;
-  scene.add(ring);
-}
-
-// ---------- which workplaces stand, and where ----------
-// a building appears when someone works there. People with a business work at their own shop instead.
+// ---------- which workplaces stand ----------
 const workType = c => (c.business ? null : jobType(c.job));
 const jobCount = {};
 for (const c of citizens) { const t = workType(c); if (t) jobCount[t.id] = (jobCount[t.id] || 0) + 1; }
-// the workplaces that exist share the ring evenly, in the order of JOB_TYPES, so they never bunch up
 // a building someone asked for, without working there ("opens": "hospital" in data.js), stands even with nobody on staff
 const openedBy = {};
 for (const c of citizens) if (c.opens && !openedBy[c.opens]) openedBy[c.opens] = c;
 const activeTypes = JOB_TYPES.filter(t => jobCount[t.id] || openedBy[t.id]);
-const jobAngle = id => activeTypes.findIndex(t => t.id === id) / Math.max(activeTypes.length, 1) * Math.PI * 2 + 0.2;
+const isActive = id => !!(jobCount[id] || openedBy[id]);
 
-// fountain at the centre
+// ---------- ground, streets and blocks ----------
+const ground = new THREE.Mesh(new THREE.CircleGeometry(1400, 64).rotateX(-Math.PI / 2), mat('#7fae4f'));
+ground.receiveShadow = true;
+scene.add(ground);
+const meadow = new THREE.Mesh(new THREE.CircleGeometry(cityR * 1.25 + 20, 64).rotateX(-Math.PI / 2), mat('#8bbb58'));
+meadow.position.y = 0.01;
+meadow.receiveShadow = true;
+scene.add(meadow);
+const cityG = new THREE.Group();
+scene.add(cityG);
+{
+  // one sheet of asphalt under the whole grid; the blocks sit on it as raised pavements, and the gaps are the streets
+  const span = gridHalf * 2 + STREET;
+  part(cityG, G.box, '#8e9198', 0, 0, 0, span, 0.03, span).receiveShadow = true;
+  // the road out to the countryside places
+  for (const id of Object.keys(OUTSKIRTS)) if (isActive(id)) {
+    const { i, j } = outskirt(id), x = i * PITCH + Math.sign(i) * (BLOCK / 2 + STREET / 2);
+    part(cityG, G.box, '#8e9198', x, 0, j * PITCH - 1, STREET, 0.03, PITCH + 2).receiveShadow = true;
+  }
+  // white dashes down the middle of every street, and lamps on every corner
+  const lines = [];
+  for (let k = -RINGS - 1; k <= RINGS; k++) lines.push((k + 0.5) * PITCH);
+  const dashes = [], lampsAt = [];
+  for (const L of lines) for (let b = -RINGS; b <= RINGS; b++) for (let d = 0; d < 4; d++) {
+    const along = b * PITCH - 9 + d * 6;
+    dashes.push([L, along, 0], [along, L, 1]);
+  }
+  for (let i = -RINGS; i <= RINGS; i++) for (let j = -RINGS; j <= RINGS; j++)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) lampsAt.push([i * PITCH + sx * (BLOCK / 2 - 0.5), j * PITCH + sz * (BLOCK / 2 - 0.5)]);
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  const dashM = new THREE.InstancedMesh(G.box, mat('#f4f1e6'), dashes.length);
+  dashes.forEach(([x, z, horiz], n) => { M.compose(v.set(x, 0.03, z), q.identity(), sc.set(horiz ? 2.4 : 0.22, 0.01, horiz ? 0.22 : 2.4)); dashM.setMatrixAt(n, M); });
+  const post = new THREE.InstancedMesh(G.cyl, mat('#3b3b46'), lampsAt.length);
+  const bulb = new THREE.InstancedMesh(G.ball, glow('#fff6dc', '#ffd27a'), lampsAt.length);
+  lampsAt.forEach(([x, z], n) => {
+    M.compose(v.set(x, 0.12, z), q.identity(), sc.set(0.16, 2.5, 0.16)); post.setMatrixAt(n, M);
+    M.compose(v.set(x, 2.7, z), q.identity(), sc.set(0.5, 0.5, 0.5)); bulb.setMatrixAt(n, M);
+  });
+  post.castShadow = true;
+  cityG.add(dashM, post, bulb);
+  // zebra crossings on the four streets into the town square
+  for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) for (let k = -2; k <= 2; k++) {
+    const c = BLOCK / 2 + STREET / 2;
+    part(cityG, G.box, '#f4f1e6', nx * c + nz * k * 0.75, 0.03, nz * c + nx * k * 0.75, nz ? 0.4 : 4.6, 0.01, nz ? 4.6 : 0.4);
+  }
+}
+// the blocks: a pavement round each, and inside it paving, a lawn, or a little park
+const BLOCK_KIND = {};
+for (let i = -RINGS; i <= RINGS; i++) for (let j = -RINGS; j <= RINGS; j++) {
+  const key = i + ',' + j, d = Object.keys(DISTRICTS).find(id => DISTRICTS[id].join() === key);
+  BLOCK_KIND[key] = key === '0,0' ? 'square' : d ? (isActive(d) ? 'work' : 'park:' + d) : usedBlocks.has(key) ? 'homes' : 'empty';
+}
+for (const id of Object.keys(OUTSKIRTS)) if (isActive(id)) { const { i, j } = outskirt(id); BLOCK_KIND[i + ',' + j] = 'work'; }
+for (const [key, kind] of Object.entries(BLOCK_KIND)) {
+  const [i, j] = key.split(',').map(Number), x = i * PITCH, z = j * PITCH, out = j > RINGS;
+  if (!out) part(cityG, G.box, '#d3cdbf', x, 0, z, BLOCK, 0.12, BLOCK).receiveShadow = true;
+  if (kind === 'square') {
+    part(cityG, G.box, '#e2d6bd', x, 0, z, BLOCK - 1.4, 0.125, BLOCK - 1.4).receiveShadow = true;
+    continue;
+  }
+  if (kind === 'work') {
+    // a lawn with the building in the middle, a paved forecourt along the street it faces, and trees in the back corners
+    const f = out ? new THREE.Vector3(0, 0, -1) : facing(i, j), wg = new THREE.Group();
+    wg.position.set(x, 0, z);
+    wg.rotation.y = Math.atan2(f.x, f.z);
+    cityG.add(wg);
+    part(wg, G.box, '#93c462', 0, 0, 0, BLOCK - 1.4, 0.125, BLOCK - 1.4).receiveShadow = true;
+    part(wg, G.box, '#e2d6bd', 0, 0, 9.3, BLOCK - 1.4, 0.128, 4).receiveShadow = true;
+    for (const [tx, tz] of [[-10, -10], [10, -10], [-10, -6.5], [10, -6.5]]) {
+      part(wg, G.cyl, '#7a5638', tx, 0.12, tz, 0.3, 1.1, 0.3);
+      part(wg, G.ball, '#4f9a45', tx, 1.7, tz, 2.1, 2.0, 2.1);
+    }
+    continue;
+  }
+  part(cityG, G.box, kind === 'empty' ? '#8bbb58' : '#93c462', x, 0, z, BLOCK - 1.4, 0.125, BLOCK - 1.4).receiveShadow = true;
+  if (kind === 'homes') {
+    // a hedge down the middle, between the back gardens
+    part(cityG, G.box, '#4f8a3f', x, 0.12, z, BLOCK - 3, 0.55, 0.5);
+  } else if (kind.startsWith('park:')) {
+    // a park until someone takes the job: paths, trees, benches, flowers, and a sign saying what will be built here
+    const type = JOB_TYPES.find(t => t.id === kind.slice(5)), f = facing(i, j);
+    const pg = new THREE.Group();
+    pg.position.set(x, 0, z);
+    pg.rotation.y = Math.atan2(f.x, f.z);
+    cityG.add(pg);
+    part(pg, G.box, '#e4d3a6', 0, 0.125, 0, 2, 0.02, BLOCK - 1.4);
+    part(pg, G.box, '#e4d3a6', 0, 0.125, 0, BLOCK - 1.4, 0.02, 2);
+    part(pg, G.cyl, '#e4d3a6', 0, 0.125, 0, 5, 0.02, 5);
+    part(pg, G.cyl, '#7a5638', 0, 0.14, 0, 3.2, 0.25, 3.2);
+    part(pg, G.ball, ['#ff8fb8', '#ffd34f', '#b48ef0'][Math.abs(i * 3 + j) % 3], 0, 0.35, 0, 2.8, 0.6, 2.8);
+    for (const [tx, tz] of [[-6, -6], [6, -6], [-6, 6], [6, 6], [-9.5, 0], [9.5, 0]]) {
+      part(pg, G.cyl, '#7a5638', tx, 0.12, tz, 0.35, 1.3, 0.35);
+      part(pg, G.ball, '#4f9a45', tx, 2.0, tz, 2.6, 2.3, 2.6);
+    }
+    for (const s of [-1, 1]) {
+      part(pg, G.box, '#7a5638', s * 3.2, 0.12, 4.2, 1.6, 0.35, 0.5);
+      part(pg, G.box, '#7a5638', s * 3.2, 0.45, 4.42, 1.6, 0.4, 0.08);
+    }
+    part(pg, G.box, '#7a5638', 3.4, 0.12, 9.6, 0.14, 1.0, 0.14);
+    board(pg, signTexture([type.label.toUpperCase(), 'COMING SOON'], '#fff8ee', '#26305c'), 3.4, 1.05, 9.6, 2.4, 0.8, '#7a5638');
+  } else {
+    // an empty block, waiting for the next neighbourhood
+    for (const [tx, tz] of [[-5, -4], [4, 5], [7, -6]]) {
+      part(cityG, G.cyl, '#7a5638', x + tx, 0.12, z + tz, 0.35, 1.3, 0.35);
+      part(cityG, G.ball, '#4f9a45', x + tx, 2.0, z + tz, 2.6, 2.3, 2.6);
+    }
+  }
+}
+
+// the town square: the fountain in the middle, lamps, planters and benches, and the shops round the edge
 {
   const f = new THREE.Group();
   part(f, G.cyl, '#bfb6a6', 0, 0, 0, 7, 0.8, 7);
@@ -177,26 +275,14 @@ const jobAngle = id => activeTypes.findIndex(t => t.id === id) / Math.max(active
   const jet = part(f, G.ball, '#bfe7fb', 0, 3.3, 0, 1, 1.2, 1, { mat: mat('#bfe7fb', { transparent: true, opacity: 0.8 }) });
   animations.push(t => { jet.scale.y = 1.1 + Math.sin(t * 4) * 0.25; water.position.y = 0.8 + Math.sin(t * 2) * 0.02; });
   scene.add(f);
-
-  // lamps around the plaza
-  for (let i = 0; i < 14; i++) {
-    const a = i / 14 * Math.PI * 2, lamp = new THREE.Group();
-    part(lamp, G.cyl, '#3b3b46', 0, 0, 0, 0.18, 2.6, 0.18);
-    part(lamp, G.ball, '#fff', 0, 2.75, 0, 0.55, 0.55, 0.55, { mat: glow('#fff6dc', '#ffd27a') });
-    lamp.position.set(Math.cos(a) * (PLAZA_R - 4.5), 0, Math.sin(a) * (PLAZA_R - 4.5));
-    scene.add(lamp);
+  part(cityG, new THREE.RingGeometry(4.2, 5.0, 40).rotateX(-Math.PI / 2), '#cbbd9f', 0, 0.13, 0, 1, 1, 1);
+  for (const [x, z] of [[-6.6, -6.6], [6.6, -6.6], [-6.6, 6.6], [6.6, 6.6]]) {
+    part(cityG, G.cyl, '#3b3b46', x, 0.12, z, 0.18, 2.6, 0.18);
+    part(cityG, G.ball, '#fff', x, 2.85, z, 0.55, 0.55, 0.55, { mat: glow('#fff6dc', '#ffd27a') });
   }
-  // round trees inside the plaza
-  // one tree in each gap between workplaces, so trees never stand in front of a building
-  const treeAngles = activeTypes.length >= 3
-    ? activeTypes.map(t => jobAngle(t.id) + Math.PI / activeTypes.length)
-    : [...Array(8)].map((_, i) => (i + 0.5) / 8 * Math.PI * 2);
-  for (const a of treeAngles) {
-    const t = new THREE.Group();
-    part(t, G.cyl, '#7a5638', 0, 0, 0, 0.35, 1.4, 0.35);
-    part(t, G.ball, '#4f9a45', 0, 2.2, 0, 2.4, 2.2, 2.4);
-    t.position.set(Math.cos(a) * 22, 0, Math.sin(a) * 22);
-    scene.add(t);
+  for (const [x, z] of [[-4.9, -4.9], [4.9, -4.9], [-4.9, 4.9], [4.9, 4.9]]) {
+    part(cityG, G.cyl, '#b5562f', x, 0.12, z, 1.3, 0.5, 1.3);
+    part(cityG, G.ball, '#4f9a45', x, 0.9, z, 1.6, 1.3, 1.6);
   }
 }
 
@@ -1527,9 +1613,12 @@ const BUILDERS = {
     const aim = (o, at, tan) => { o.pivot.position.copy(at); look.lookAt(ahead.copy(at).add(tan), at, upY); o.pivot.quaternion.setFromRotationMatrix(look); };
 
     // the runway jet: two laps around the whole city, lands, and is off again 3 seconds later (every 50 seconds)
-    const C = new THREE.Vector3(0, 16, JOB_R), R = JOB_R + 22;
+    const CC = g.userData.cityCenter || new THREE.Vector3(0, 0, 30), C = new THREE.Vector3(CC.x, 19, CC.z), R = gridHalf * 0.8 / g.scale.x;
     const path = [[0.2, 0.16, 1.2], [3.2, 0.16, 1.2], [5.6, 1.4, 1.2], [7.6, 6, 1.2], [11, 11, 1.4], [18, 15, 2], [27, 16.5, 3]].map(p => new THREE.Vector3(...p));
-    for (let th = -0.62; th <= 3.76 + Math.PI * 2; th += 0.5) path.push(new THREE.Vector3(C.x + Math.cos(th) * R, C.y + Math.sin(th * 2) * 2, C.z + Math.sin(th) * R));
+    // the laps join up with the climb-out and the approach, whichever side of the base the city is on
+    const th0 = Math.atan2(3 - C.z, 27 - C.x), th1raw = Math.atan2(2.5 - C.z, -27 - C.x);
+    let th1 = th1raw; while (th1 < th0 + Math.PI * 2.5) th1 += Math.PI * 2;
+    for (let th = th0 + 0.35; th <= th1 - 0.35; th += 0.4) path.push(new THREE.Vector3(C.x + Math.cos(th) * R, C.y + Math.sin(th * 2) * 2, C.z + Math.sin(th) * R));
     [[-27, 16.5, 2.5], [-17, 14.5, 1.6], [-10, 10, 1.2], [-6.8, 5, 1.2], [-4.6, 1.2, 1.2], [-2.4, 0.16, 1.2], [0.2, 0.16, 1.2]].forEach(p => path.push(new THREE.Vector3(...p)));
     const curve = new THREE.CatmullRomCurve3(path, false, 'centripetal');
     const solo = makeJet('#ff6f91');
@@ -1790,8 +1879,8 @@ const BUILDERS = {
       if (genArm) genArm.rotation.z = 2.6 + Math.sin(t * 0.8) * 0.05;
       if (capArm) capArm.rotation.z = Math.sin(t * 1.5 + 2) > 0 ? 2.6 : 0.15;
       if (b2) {
-        const th = t * Math.PI * 2 / 80, R2 = JOB_R + 44;
-        b2At.set(Math.cos(th) * R2, 34 + Math.sin(th * 3) * 1.5, JOB_R + Math.sin(th) * R2);
+        const th = t * Math.PI * 2 / 80, R2 = (cityR + 15) / g.scale.x, CC = g.userData.cityCenter;
+        b2At.set(CC.x + Math.cos(th) * R2, 34 + Math.sin(th * 3) * 1.5, CC.z + Math.sin(th) * R2);
         aim(b2, b2At, b2Tan.set(-Math.sin(th), 0, Math.cos(th)));
         b2.bank.rotation.z = 0.22;
         // four thin contrails behind the wing
@@ -1889,19 +1978,31 @@ const BUILDERS = {
 
 const buildPick = [];   // building parts that can be clicked
 const buildings = {};   // type id -> { pos, label }
-JOB_TYPES.forEach((type, i) => {
-  if (!jobCount[type.id] && !openedBy[type.id]) return;
-  const a = jobAngle(type.id);
+// the middle of each building's footprint (x, z), measured from where its builder starts drawing
+const FOOTPRINT_MID = { stadium: [0.1, 0.1], rink: [-0.2, 0.55], carmeet: [-0.85, 0], press: [0, 0.2], airbase: [1, -0.5], farm: [2.1, 0.1],
+  hospital: [0.85, 0.8], castle: [0, 2.55], stage: [0, 1.7], townhall: [0.7, 1.65], workshop: [-0.6, 0] };
+JOB_TYPES.forEach(type => {
+  if (!isActive(type.id)) return;
+  // each workplace stands in its own district block, facing the street that leads to the town square
+  const spot = DISTRICTS[type.id] ? { i: DISTRICTS[type.id][0], j: DISTRICTS[type.id][1] } : OUTSKIRTS[type.id] != null ? outskirt(type.id) : null;
+  if (!spot) return;
+  const f = spot.j > RINGS ? new THREE.Vector3(0, 0, -1) : facing(spot.i, spot.j);
   const g = new THREE.Group();
-  BUILDERS[type.id](g, type);
-  g.position.set(Math.cos(a) * JOB_R, 0, Math.sin(a) * JOB_R);
-  g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));   // face the fountain
-  const s = 0.9 + Math.min(jobCount[type.id] || 0, 30) / 60;     // busier buildings grow a little
+  g.rotation.y = Math.atan2(f.x, f.z);
+  const s = Math.min(type.id === 'airbase' ? 1.15 : 1.5, 1.25 + Math.min(jobCount[type.id] || 0, 30) / 60);     // busier buildings grow a little
+  // the middle of what gets built, in the building's own frame, so it stands in the middle of its block
+  const [mx, mz] = FOOTPRINT_MID[type.id] || [0, 0];
+  const mid = new THREE.Vector3(mx, 0, mz).multiplyScalar(s).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y);
+  g.position.copy(blockAt(spot.i, spot.j)).sub(mid);
+  g.position.y = 0.125;
   g.scale.setScalar(s);
+  g.updateMatrixWorld(true);
+  g.userData.cityCenter = g.worldToLocal(new THREE.Vector3(0, 0, 0));        // where the fountain is, seen from inside this building
+  BUILDERS[type.id](g, type);
   scene.add(g);
-  const door = new THREE.Vector3(Math.cos(a) * (JOB_R - 4.5), 0, Math.sin(a) * (JOB_R - 4.5));
+  const door = g.position.clone().addScaledVector(f, BLOCK / 2 + 1);
   g.traverse(m => { if (m.isMesh) { m.userData.building = type.id; buildPick.push(m); } });
-  buildings[type.id] = { pos: g.position.clone(), group: g, door, type, top: (type.id === 'tower' ? 15 : type.id === 'dragon' ? 9 : 8) * s };
+  buildings[type.id] = { pos: blockAt(spot.i, spot.j), face: f, group: g, door, type, top: (type.id === 'tower' ? 15 : type.id === 'dragon' ? 9 : 8) * s };
 });
 
 // ---------- citizen houses (instanced so thousands stay fast) ----------
@@ -1943,10 +2044,9 @@ const homeSigns = [];
 citizens.forEach((c, i) => {
   const lot = lots[c.home], r = rng(hash(c.name));
   const lv = levelOf(c), S = SIZES[lv];
-  const x = lot.x + (r() - 0.5) * 0.5, z = lot.z + (r() - 0.5) * 0.5;
-  const rot = Math.floor(r() * 4) * Math.PI / 2;
+  const rot = lot.rot;                 // the front door faces the street
   c._i = i; c._lv = lv; c._rot = rot;
-  c._pos = new THREE.Vector3(x, 0, z);
+  c._pos = new THREE.Vector3(lot.x, 0.125, lot.z);
   c._top = S.h + S.rh + 0.6;
   c._wall = pickFrom(WALLS, r);
   c._roof = pickFrom(ROOFS, r);
@@ -2093,26 +2193,24 @@ const shopAt = [];
 citizens.forEach(c => { if (c.business && c.plot != null) shopAt[c.plot] = c; });
 const plots = [];         // { n, x, z, owner, group }
 const shopPick = [];      // things in the square that can be clicked
-// where shop #n stands: each new shop takes the free space farthest from the others,
-// so the first few are spread around the fountain instead of sitting in a row (shop numbers never change)
-const SEAT = (() => {
-  const seats = [0], dist = (a, b) => { const d = Math.abs(a - b) % SHOP_PLOTS; return Math.min(d, SHOP_PLOTS - d); };
-  while (seats.length < SHOP_PLOTS) {
-    let best = -1, bestD = -1;
-    for (let k = 0; k < SHOP_PLOTS; k++) {
-      if (seats.includes(k)) continue;
-      const d = Math.min(...seats.map(x => dist(x, k)));
-      if (d > bestD) { bestD = d; best = k; }
-    }
-    seats.push(best);
-  }
-  return seats;
+// where shop #n stands: round the four sides of the town square, facing the fountain. Six along the north and
+// south sides and four along the east and west, with a gap in the middle of each side for the street in.
+// The first four shops take one side each, the next four the other middle spaces, and so on outward,
+// so the shops are always spread round the square (shop numbers never change)
+const SHOP_SPOTS = (() => {
+  const spots = [], sides = [[0, -1], [0, 1], [1, 0], [-1, 0]];      // north (faces the usual view), south, east, west
+  [-3.0, 3.0, -6.6, 6.6, -10.2, 10.2].forEach((a, tier) => sides.forEach(([nx, nz]) => {
+    if (nx && tier >= 4) return;                                      // the east and west sides are shorter
+    spots.push({ nx, nz, x: nx * 10 + nz * a, z: nz * 10 + nx * a });
+  }));
+  return spots;
 })();
 for (let n = 0; n < SHOP_PLOTS; n++) {
-  const a = -Math.PI / 2 + (SEAT[n] + 0.5) / SHOP_PLOTS * Math.PI * 2, c = shopAt[n];
+  const spot = SHOP_SPOTS[n], c = shopAt[n];
+  if (!spot) break;
   const g = new THREE.Group();
-  g.position.set(Math.cos(a) * SHOP_R, 0.1, Math.sin(a) * SHOP_R);
-  g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));      // the front faces the fountain
+  g.position.set(spot.x, 0.1, spot.z);
+  g.rotation.y = Math.atan2(-spot.nx, -spot.nz);      // the front faces the fountain
   const pad = part(g, G.box, c ? '#cbb994' : '#a9c98a', 0, 0.02, 0, 3.5, 0.06, 4);
   pad.castShadow = false;
   if (c) {
@@ -2135,7 +2233,7 @@ for (let n = 0; n < SHOP_PLOTS; n++) {
   const plot = { n, x: g.position.x, z: g.position.z, owner: c || null, group: g };
   g.traverse(m => { if (m.isMesh) { m.userData.plot = plot; shopPick.push(m); } });
   plots.push(plot);
-  if (c) c._shop = { pos: new THREE.Vector3(g.position.x, 0, g.position.z), top: c.look ? 5.6 : 4.4, plot, angle: a };
+  if (c) c._shop = { pos: new THREE.Vector3(g.position.x, 0, g.position.z), top: c.piano ? 7.5 : c.look ? 5.6 : 4.4, plot, normal: new THREE.Vector3(spot.nx, 0, spot.nz) };
 }
 // when the center is full, a shop's name goes on the sign outside its owner's home
 homeSigns.forEach(({ c, rot, sx, sz }) => {
@@ -2437,7 +2535,12 @@ citizens.forEach(c => {
   trunk.castShadow = leaves.castShadow = true;
   const greens = ['#3f7d3a', '#4c8c3f', '#2f6b38', '#5c9a45'];
   for (let i = 0; i < count; i++) {
-    const a = r() * Math.PI * 2, d = cityR + 4 + Math.pow(r(), 0.7) * 70, s = 0.8 + r() * 0.9;
+    let a = r() * Math.PI * 2, d = gridHalf + 10 + Math.pow(r(), 0.7) * 90, s = 0.8 + r() * 0.9;
+    // keep the forest out of the streets and away from the countryside places
+    const fx = Math.cos(a) * d, fz = Math.sin(a) * d;
+    const inside = (Math.abs(fx) < gridHalf + 8 && Math.abs(fz) < gridHalf + 8) ||
+      Object.keys(OUTSKIRTS).some(id => isActive(id) && Math.abs(fx - outskirt(id).i * PITCH) < PITCH * 0.75 && Math.abs(fz - outskirt(id).j * PITCH) < PITCH * 0.75 + 4);
+    if (inside) { d = 0; s = 0; }
     M.compose(v.set(Math.cos(a) * d, 0, Math.sin(a) * d), q.identity(), sc.set(0.5 * s, 1.2 * s, 0.5 * s));
     trunk.setMatrixAt(i, M);
     M.compose(v.set(Math.cos(a) * d, 1.0 * s, Math.sin(a) * d), q.identity(), sc.set(2.6 * s, 3.8 * s, 2.6 * s));
@@ -2481,23 +2584,18 @@ const walkers = [];
   const working = citizens.filter(c => c._shop || (workType(c) && buildings[workType(c).id]));
   const chosen = working.slice(-350);
   for (const c of chosen) {
-    const ringDoor = JOB_R - 4.5, gap = c._shop && c._shop.angle + Math.PI / SHOP_PLOTS;
-    // shop owners leave the ring through the gap beside their shop
-    const door = c._shop ? new THREE.Vector3(Math.cos(gap) * ringDoor, 0, Math.sin(gap) * ringDoor) : buildings[workType(c).id].door;
+    // people walk along the pavements: out to the street in front of their house, along the streets,
+    // and in at the door of their workplace (shop owners go in through the gap in the middle of their side of the square)
     const r = rng(hash(c.name) ^ 99);
-    const hx = c._pos.x, hz = c._pos.z;
-    const roadX = Math.round(hx / ROAD_GAP) * ROAD_GAP;
-    const pts = [new THREE.Vector3(hx, 0, hz), new THREE.Vector3(roadX, 0, hz)];
-    const ringR = Math.hypot(door.x, door.z);
-    {
-      // walk in to the ring in front of the job buildings, then around it, so nobody walks through a shop
-      const straight = Math.abs(roadX) < ringR ? Math.sqrt(ringR * ringR - roadX * roadX) * (Math.sign(hz) || 1) : hz;
-      const a0 = Math.atan2(straight, roadX), a1 = Math.atan2(door.z, door.x);
-      const turn = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), steps = Math.max(1, Math.ceil(Math.abs(turn) / 0.25));
-      for (let k = 0; k <= steps; k++) pts.push(new THREE.Vector3(Math.cos(a0 + turn * k / steps) * ringR, 0, Math.sin(a0 + turn * k / steps) * ringR));
+    const door = c._shop ? c._shop.normal.clone().multiplyScalar(BLOCK / 2 + 1) : buildings[workType(c).id].door;
+    const side = (r() < 0.5 ? -1 : 1) * 2.2;
+    const lineNear = val => (Math.round(val / PITCH - 0.5) + 0.5) * PITCH + side;
+    const hx = c._pos.x, hz = c._pos.z, zA = lineNear(hz), xB = lineNear(door.x), zB = lineNear(door.z);
+    const pts = [[hx, hz], [hx, zA], [xB, zA], [xB, zB], [door.x, zB], [door.x, door.z]].map(([x, z]) => new THREE.Vector3(x, 0, z));
+    if (c._shop) {
+      const n = c._shop.normal;
+      pts.push(n.clone().multiplyScalar(6.5), c._shop.pos.clone().addScaledVector(n, -2.6));
     }
-    if (c._shop) pts.push(new THREE.Vector3(Math.cos(gap) * (SHOP_R - 3.4), 0, Math.sin(gap) * (SHOP_R - 3.4)),
-      new THREE.Vector3(Math.cos(c._shop.angle) * (SHOP_R - 2.8), 0, Math.sin(c._shop.angle) * (SHOP_R - 2.8)));
     const lens = []; let total = 0;
     for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i - 1]); lens.push(l); total += l; }
     walkers.push({ c, pts, lens, total, speed: 2.2 + r() * 1.4, t: r() * 1000, color: pickFrom(PEOPLE, r) });
@@ -2544,12 +2642,13 @@ scene.add(marker, ringM);
 marker.visible = ringM.visible = false;
 
 // ---------- camera framing ----------
-const homeView = () => ({ target: new THREE.Vector3(0, 0, 0), pos: new THREE.Vector3(0, cityR * 1.1 + 16, cityR * 1.2 + 22) });
+const homeView = () => ({ target: new THREE.Vector3(0, 0, 6), pos: new THREE.Vector3(0, gridHalf * 1.05 + 18, gridHalf * 1.25 + 26) });
 controls.maxDistance = cityR * 3 + 150;
 { const h = homeView(); camera.position.copy(h.pos); controls.target.copy(h.target); }
 let fly = null;
-function flyTo(target, distance = 32) {
-  const dir = camera.position.clone().sub(controls.target).setY(0).normalize();
+// fly to a place; `front` is the way its front faces, so the camera ends up looking at its door
+function flyTo(target, distance = 32, front = null) {
+  const dir = front ? front.clone() : camera.position.clone().sub(controls.target).setY(0).normalize();
   if (!isFinite(dir.x) || dir.lengthSq() < 0.1) dir.set(0, 0, 1);
   const pos = target.clone().addScaledVector(dir, distance * 0.8).setY(distance * 0.75);
   fly = { t: 0, fromT: controls.target.clone(), fromP: camera.position.clone(), toT: target.clone(), toP: pos };
@@ -2557,9 +2656,10 @@ function flyTo(target, distance = 32) {
 
 // stand by the fountain and look at the shop's front
 function flyToShop(pos) {
-  const r = Math.hypot(pos.x, pos.z), k = (r - 13) / r;
+  const n = new THREE.Vector3(Math.sign(Math.round(pos.x / 9)), 0, Math.sign(Math.round(pos.z / 9)));
+  if (Math.abs(pos.x) > Math.abs(pos.z)) n.z = 0; else n.x = 0;
   fly = { t: 0, fromT: controls.target.clone(), fromP: camera.position.clone(),
-    toT: pos.clone().setY(1.8), toP: new THREE.Vector3(pos.x * k, 8.5, pos.z * k) };
+    toT: pos.clone().setY(1.8), toP: pos.clone().addScaledVector(n, -11).setY(8.5) };
 }
 
 // ---------- labels ----------
@@ -2805,7 +2905,7 @@ function select(c, place) {
   selected = c;
   selAt = c._shop && place !== 'home' ? c._shop : { pos: c._pos, top: c._top };
   closePanelOnPhone();
-  if (selAt === c._shop) flyToShop(selAt.pos); else flyTo(c._pos.clone().setY(1));
+  if (selAt === c._shop) flyToShop(selAt.pos); else flyTo(c._pos.clone().setY(1), 32, new THREE.Vector3(Math.sin(c._rot), 0, Math.cos(c._rot)));
   ringM.visible = true;
   marker.visible = selAt !== c._shop;      // the arrow would cover the shop's sign
   ringM.position.set(selAt.pos.x, 0.18, selAt.pos.z);
@@ -2858,7 +2958,7 @@ function showBuilding(id) {
   if (!b) return;
   deselect();
   closePanelOnPhone();
-  flyTo(b.pos.clone().setY(2), 38);
+  flyTo(b.pos.clone().setY(2), 38, b.face);
   const staff = citizens.filter(c => workType(c) === b.type), shown = staff.slice(0, 12);
   bcard.innerHTML = `<button class="close" aria-label="Close">×</button>
     <div class="card-name">${b.type.label}</div>
