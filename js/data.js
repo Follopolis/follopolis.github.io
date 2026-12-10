@@ -1,8 +1,12 @@
 // This file holds the whole city. Update it with admin.html, then replace this file.
 window.CITY_DATA = {
- "day": 6,
+ "day": 7,
  "highlight": null,
  "events": [
+  {
+   "day": 7,
+   "text": "Ten Instagram requests came true: a daily car meet, an ice rink, the Steelers stadium, the Follopolis Times newspaper, a horse farm, a hospital, a Prime Minister in a Kerala-style mansion, a Vice President in a kebab costume, a 5-star general, a B-2 Spirit and a radar plane over the Air Base 🏗️"
+  },
   {
    "day": 6,
    "text": "From Instagram: a mansion that throws a party every day for everyone 🎉, and the Air Base got a President"
@@ -244,10 +248,11 @@ window.CITY_DATA = {
    "name": "zink_addicted101",
    "job": "",
    "joined": 6,
-   "comments": 1,
+   "comments": 2,
    "level": 4,
    "party": true,
-   "home": 27
+   "home": 27,
+   "pool": true
   },
   {
    "name": "unemployed.ceo_",
@@ -255,6 +260,116 @@ window.CITY_DATA = {
    "joined": 6,
    "comments": 2,
    "home": 28
+  },
+  {
+   "name": "_priyanshi_da_yapper_",
+   "job": "Prime Minister",
+   "joined": 7,
+   "comments": 3,
+   "level": 4,
+   "house": "kerala",
+   "opens": "hospital",
+   "home": 29
+  },
+  {
+   "name": "tu_vecino_isaac",
+   "job": "Vice President (always in a kebab costume)",
+   "joined": 7,
+   "comments": 1,
+   "home": 30
+  },
+  {
+   "name": "ctsgtchez",
+   "job": "5-star army general",
+   "joined": 7,
+   "comments": 1,
+   "home": 31
+  },
+  {
+   "name": "cadejordan12",
+   "job": "B-2 Spirit pilot",
+   "joined": 7,
+   "comments": 1,
+   "home": 32
+  },
+  {
+   "name": "alexis.bdn.87",
+   "job": "Army captain, radar plane",
+   "joined": 7,
+   "comments": 1,
+   "home": 33
+  },
+  {
+   "name": "mahmoud2000013",
+   "job": "Car meet host (BMW E30, 1987)",
+   "joined": 7,
+   "comments": 1,
+   "car": "e30",
+   "home": 34
+  },
+  {
+   "name": "jacksoncharlebois_hockey",
+   "job": "Hockey player",
+   "joined": 7,
+   "comments": 1,
+   "home": 35
+  },
+  {
+   "name": "repostingtruereels",
+   "job": "Football league founder, owner of the Steelers",
+   "joined": 7,
+   "comments": 1,
+   "home": 36
+  },
+  {
+   "name": "pynshaiiguess",
+   "job": "Newspaper editor",
+   "joined": 7,
+   "comments": 2,
+   "level": 3,
+   "home": 37
+  },
+  {
+   "name": "stuped_tavi",
+   "job": "Horse farmer",
+   "joined": 7,
+   "comments": 1,
+   "home": 38
+  },
+  {
+   "name": "markcameron68",
+   "job": "",
+   "joined": 7,
+   "comments": 0,
+   "home": 39
+  },
+  {
+   "name": "gahan_chintan",
+   "job": "",
+   "joined": 7,
+   "comments": 0,
+   "home": 40
+  },
+  {
+   "name": "baby.glocc122",
+   "job": "",
+   "joined": 7,
+   "comments": 0,
+   "home": 41
+  },
+  {
+   "name": "z7xq._",
+   "job": "",
+   "joined": 7,
+   "comments": 0,
+   "home": 42
+  },
+  {
+   "name": "husen_zhare",
+   "job": "",
+   "joined": 7,
+   "comments": 0,
+   "home": 43
   }
  ]
 };

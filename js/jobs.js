@@ -3,7 +3,12 @@
 window.JOB_TYPES = [
   { id: "bakery",     label: "Bakery",         emoji: "🥐", about: "Bread, cakes and cookies for the whole city.", words: ["baker", "bread", "pastry", "cake", "donut", "cookie"] },
   { id: "fire",       label: "Fire Station",   emoji: "🚒", about: "Firefighters and rescuers.", words: ["fire", "rescue", "lifeguard"] },
+  { id: "stadium",    label: "Stadium",        emoji: "🏈", about: "Footballers, coaches and the city league.", words: ["football", "soccer", "league", "quarterback", "coach", "athlete", "=sport", "sports", "striker", "goalkeeper"] },
+  { id: "rink",       label: "Ice Rink",       emoji: "🏒", about: "Hockey players and skaters.", words: ["hockey", "skate", "skater", "skating", "=ice"] },
+  { id: "carmeet",    label: "Car Meet",       emoji: "🚗", about: "Car people. A car meet every day.", words: ["=car", "=cars", "mechanic", "racer", "racing", "garage", "drift", "drifter"] },
+  { id: "press",      label: "Newspaper",      emoji: "📰", about: "The Follopolis Times: editors, reporters and paper delivery.", words: ["newspaper", "news", "journalist", "journalism", "reporter", "editor", "press", "paperboy"] },
   { id: "tower",      label: "Wizard Tower",   emoji: "🧙", about: "Wizards, witches and anyone with magic.", words: ["wizard", "witch", "mage", "magic", "sorcer", "alchemist", "fortune"] },
+  { id: "airbase",    label: "Air Base",       emoji: "✈️", about: "Fighter pilots, tank crews and soldiers.", words: ["pilot", "jet", "tank", "soldier", "army", "military", "airforce", "aviat", "sniper", "commando"] },
   { id: "harbour",    label: "Harbour",        emoji: "⚓", about: "Sailors, fishers and pirates.", words: ["fish", "sailor", "pirate", "captain", "boat", "sea", "mermaid", "surf"] },
   { id: "farm",       label: "Farm",           emoji: "🌾", about: "Farmers, gardeners and plant people.", words: ["farm", "garden", "cow", "shepherd", "plant", "bee", "flower"] },
   { id: "hospital",   label: "Hospital",       emoji: "🏥", about: "Doctors, nurses and vets.", words: ["doctor", "nurse", "surgeon", "medic", "vet", "dentist", "therap"] },
@@ -15,9 +20,8 @@ window.JOB_TYPES = [
   { id: "police",     label: "Police Station", emoji: "🚓", about: "Police, detectives and lawyers.", words: ["police", "cop", "detective", "sheriff", "spy", "agent", "judge", "lawyer"] },
   { id: "dragon",     label: "Dragon Lair",    emoji: "🐉", about: "Dragon people. Careful.", words: ["dragon"] },
   { id: "stage",      label: "Music Stage",    emoji: "🎸", about: "Musicians, artists and creators.", words: ["music", "singer", "dj", "guitar", "rapper", "artist", "dancer", "actor", "painter", "streamer", "gamer", "youtuber", "influencer"] },
-  { id: "townhall",   label: "Town Hall",      emoji: "🏛️", about: "The Mayor runs the city from here.", words: ["mayor", "council"] },
+  { id: "townhall",   label: "Town Hall",      emoji: "🏛️", about: "The Mayor, the Prime Minister and the Vice President run the city from here.", words: ["mayor", "council", "minister", "=pm", "vice"] },
   { id: "tech",       label: "Tech Hub",       emoji: "💻", about: "Developers, AI engineers, designers and founders.", words: ["=ai", "=it", "=ux", "=ui", "engineer", "develop", "program", "coder", "coding", "software", "hacker", "data", "tech", "design", "robot", "inventor", "founder", "startup", "entrepreneur", "=ceo", "=cto", "web", "product"] },
-  { id: "airbase",    label: "Air Base",       emoji: "✈️", about: "Fighter pilots, tank crews and soldiers.", words: ["pilot", "jet", "tank", "soldier", "army", "military", "airforce", "aviat", "sniper", "commando"] },
   { id: "workshop",   label: "Workshop",       emoji: "🔨", about: "Every job that has no building of its own yet.", words: [] },
 ];
 
